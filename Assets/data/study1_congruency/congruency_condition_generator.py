@@ -9,11 +9,12 @@ import os
 physical_size = [20, 40, 60, 80, 100, 120]
 visual_size   = [50, 67.5, 75, 87.5, 100, 125, 150, 175, 200]
 
-num_participants = 12
+first_pid = 13
+last_pid  = 20
 repetitions = 5  # per condition
 
-# Output base folder
-output_base = 'Assets\\data\\congruency\\p_sheets'
+# Output base folder (p_sheets next to this script)
+output_base = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p_sheets')
 os.makedirs(output_base, exist_ok=True)
 
 # -------------------------------
@@ -59,6 +60,6 @@ def save_participant_csv(pid, df, base_folder):
 # -------------------------------
 # Main loop
 # -------------------------------
-for pid in range(1, num_participants + 1):
+for pid in range(first_pid, last_pid + 1):
     df = generate_participant_trials(pid)
     save_participant_csv(pid, df, output_base)

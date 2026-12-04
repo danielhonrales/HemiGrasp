@@ -277,6 +277,98 @@ def pse_regression_individual(ind_pse_df):
     print(f"  -> {'Slopes are consistently > 0: PSE grows with physical size.' if p_group < 0.05 and slopes.mean() > 0 else 'No consistent slope across participants.'}")
 
 
+def _aic_ols(y, y_hat, k):
+    """AIC for an OLS fit with k mean parameters (+1 for residual variance)."""
+    n = len(y)
+    rss = np.sum((y - y_hat) ** 2)
+    return n * np.log(rss / n) + 2 * (k + 1)
+
+
+def pse_log_regression(pse_df, lin_result=None):
+    """
+    Logarithmic model: PSE = a + b * ln(physicalSize).
+    Uses the 6 group-level PSEs. Compared against the linear fit via R^2 and AIC
+    (same number of parameters, so the comparison is fair).
+    """
+    print("\n" + "="*60)
+    print("PSE LOGARITHMIC REGRESSION (PSE ~ a + b*ln(physicalSize))")
+    print("="*60)
+
+    x = pse_df["physicalSize"].values
+    y = pse_df["PSE"].values
+    lx = np.log(x)
+
+    slope, intercept, r, p, se = stats.linregress(lx, y)
+    aic = _aic_ols(y, intercept + slope * lx, 2)
+
+    print(f"  b (per ln unit): {slope:.4f}  (SE={se:.4f})")
+    print(f"  a (intercept)  : {intercept:.3f}")
+    print(f"  R^2            : {r**2:.4f}")
+    print(f"  p-value        : {p:.4f}{'*' if p < 0.05 else ''}")
+    print(f"  AIC            : {aic:.2f}")
+
+    if lin_result is not None:
+        aic_lin = _aic_ols(y, lin_result["slope"] * x + lin_result["intercept"], 2)
+        d = aic - aic_lin
+        print(f"\n  Linear R^2={lin_result['r2']:.4f}  AIC={aic_lin:.2f}")
+        print(f"  dAIC (log - linear) = {d:+.2f}  -> {'linear' if d > 0 else 'logarithmic'} fits better"
+              f"{' (|dAIC| < 2: essentially equivalent)' if abs(d) < 2 else ''}")
+
+    return {"slope": slope, "intercept": intercept, "r": r, "r2": r**2,
+            "p": p, "se": se, "aic": aic}
+
+
+def pse_log_regression_individual(ind_pse_df):
+    """
+    Log model on individual PSEs, compared to the linear model on the same data
+    (pooled OLS + per-participant fits on ln(physicalSize)).
+    """
+    if ind_pse_df.empty:
+        return None
+
+    print("\n" + "="*60)
+    print("PSE LOGARITHMIC REGRESSION - individual level")
+    print("="*60)
+
+    x = ind_pse_df["physicalSize"].values
+    y = ind_pse_df["PSE"].values
+    lx = np.log(x)
+
+    s_log, i_log, r_log, p_log, _ = stats.linregress(lx, y)
+    s_lin, i_lin, r_lin, p_lin, _ = stats.linregress(x, y)
+    aic_log = _aic_ols(y, i_log + s_log * lx, 2)
+    aic_lin = _aic_ols(y, i_lin + s_lin * x, 2)
+
+    print(f"  OLS (ignoring participant structure)")
+    print(f"  Log   : b={s_log:.4f}  R^2={r_log**2:.4f}  p={p_log:.4g}  AIC={aic_log:.2f}")
+    print(f"  Linear: slope={s_lin:.4f}  R^2={r_lin**2:.4f}  p={p_lin:.4g}  AIC={aic_lin:.2f}")
+    d = aic_log - aic_lin
+    print(f"  dAIC (log - linear) = {d:+.2f}  -> {'linear' if d > 0 else 'logarithmic'} fits better"
+          f"{' (|dAIC| < 2: essentially equivalent)' if abs(d) < 2 else ''}")
+
+    print(f"\n  Per-participant fits (R^2 log vs linear):")
+    log_slopes, n_log_better = [], 0
+    for pid in sorted(ind_pse_df["pid"].unique()):
+        sub = ind_pse_df[ind_pse_df["pid"] == pid]
+        if len(sub) < 3:
+            continue
+        sl, _, rl, _, _ = stats.linregress(np.log(sub["physicalSize"]), sub["PSE"])
+        _, _, rn, _, _ = stats.linregress(sub["physicalSize"], sub["PSE"])
+        log_slopes.append(sl)
+        n_log_better += int(rl**2 > rn**2)
+        print(f"    pid={pid}  b={sl:7.3f}  R^2 log={rl**2:.3f}  lin={rn**2:.3f}"
+              f"  {'<- log' if rl**2 > rn**2 else ''}")
+
+    log_slopes = np.array(log_slopes)
+    t, p_group = stats.ttest_1samp(log_slopes, popmean=0)
+    print(f"\n  Log fits better for {n_log_better}/{len(log_slopes)} participants")
+    print(f"  Mean b={log_slopes.mean():.4f} +/- {log_slopes.std():.4f}  "
+          f"t={t:.3f}  p={p_group:.4g}{'*' if p_group < 0.05 else ''}")
+
+    return {"slope": s_log, "intercept": i_log, "r2": r_log**2, "p": p_log,
+            "aic": aic_log, "aic_linear": aic_lin}
+
+
 # =============================================================================
 # 5. INDIVIDUAL PSEs (per participant x physical size)
 # =============================================================================
@@ -330,6 +422,68 @@ def fit_individual_pses(data):
         sig_corrected = " [Bonf.*]" if p < alpha_corrected else ""
         print(f"  phys={ps:5.0f}  mean PSE={pses.mean():.1f} +/- {pses.std():.1f}"
               f"  t={t:.2f}  p={p:.3f}{sig}{sig_corrected}")
+
+    return df
+
+
+def summarise_individual_pses(ind_pse_df):
+    """
+    Mean ± SD of per-participant PSEs. Normality of each group is checked
+    with Shapiro-Wilk before the one-sample t-test vs veridical (100);
+    groups that fail normality (p < .05) are flagged.
+    """
+    if ind_pse_df.empty:
+        return pd.DataFrame()
+
+    n_tests = ind_pse_df["physicalSize"].nunique()
+    alpha_bonf = 0.05 / n_tests
+
+    rows = []
+    for ps in sorted(ind_pse_df["physicalSize"].unique()):
+        pses = ind_pse_df[ind_pse_df["physicalSize"] == ps]["PSE"].dropna()
+        n = len(pses)
+        if n < 2:
+            continue
+        mean = pses.mean()
+        std = pses.std(ddof=1)
+        se = std / np.sqrt(n)
+
+        if n >= 3:
+            sw_w, sw_p = stats.shapiro(pses)
+        else:
+            sw_w, sw_p = np.nan, np.nan
+
+        t, p = stats.ttest_1samp(pses, popmean=100.0)
+        rows.append({
+            "physicalSize": ps,
+            "PSE_mean": mean,
+            "PSE_std": std,
+            "PSE_se": se,
+            "n": n,
+            "bias": mean - 100.0,
+            "shapiro_W": sw_w,
+            "shapiro_p": sw_p,
+            "normal": ("yes" if sw_p >= 0.05 else "NO") if not np.isnan(sw_p) else "n/a",
+            "t": t,
+            "p": p,
+            "p_bonf": min(p * n_tests, 1.0),
+            "sig": "*" if p < alpha_bonf else ("†" if p < 0.05 else ""),
+        })
+
+    df = pd.DataFrame(rows)
+    print("\n" + "="*60)
+    print("INDIVIDUAL PSE SUMMARY (mean ± SD per physical size)")
+    print(f"Bonferroni: α = 0.05/{n_tests} = {alpha_bonf:.4f}  (* = Bonf. sig, † = p<0.05 uncorrected)")
+    print("Shapiro-Wilk: normal = 'yes' if p >= .05 (fails to reject normality)")
+    print("="*60)
+    print(df[["physicalSize", "PSE_mean", "PSE_std", "PSE_se", "n",
+              "bias", "shapiro_W", "shapiro_p", "normal",
+              "t", "p", "p_bonf", "sig"]].to_string(index=False))
+
+    n_nonnormal = (df["normal"] == "NO").sum()
+    if n_nonnormal > 0:
+        print(f"\n  Warning: {n_nonnormal} group(s) deviate from normality (Shapiro-Wilk p<.05) — "
+              "t-test results for these groups should be interpreted with caution.")
 
     return df
 
@@ -471,24 +625,41 @@ def plot_psychometric_curves(curve_results, save_path="psychometric_curves.png",
     plt.close()
 
 
-def plot_pse_summary(pse_df, reg_result=None, save_path="pse_summary.png"):
+def plot_pse_summary(pse_df, reg_result=None, ind_summary_df=None, save_path="pse_summary.png",
+                     log_result=None):
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 
-    # PSE with error bars + regression line
+    # PSE with error bars — prefer individual SD when available
     ax = axes[0]
-    ax.errorbar(pse_df["physicalSize"], pse_df["PSE"],
-                yerr=pse_df["PSE_SE"] * 1.96,
-                fmt="o", color="#2c7bb6", capsize=5, lw=2, ms=7,
-                label="PSE ± 95% CI", zorder=3)
+    if ind_summary_df is not None and not ind_summary_df.empty:
+        x = ind_summary_df["physicalSize"].values
+        y = ind_summary_df["PSE_mean"].values
+        yerr = ind_summary_df["PSE_std"].values
+        label = "PSE ± SD (individual fits)"
+    else:
+        x = pse_df["physicalSize"].values
+        y = pse_df["PSE"].values
+        yerr = pse_df["PSE_SE"].values * 1.96
+        label = "PSE ± 95% CI (group fit)"
+
+    ax.errorbar(x, y, yerr=yerr, fmt="o", color="#2c7bb6",
+                capsize=5, lw=2, ms=7, label=label, zorder=3)
 
     if reg_result is not None:
-        x_range = np.linspace(pse_df["physicalSize"].min(),
-                              pse_df["physicalSize"].max(), 100)
+        x_range = np.linspace(x.min(), x.max(), 100)
         y_fit = reg_result["slope"] * x_range + reg_result["intercept"]
         p_val = reg_result["p"]
         p_str = f"p={p_val:.3f}" if p_val >= 0.001 else "p<0.001"
         ax.plot(x_range, y_fit, color="#d7191c", lw=2, linestyle="--",
                 label=f"Linear fit (R²={reg_result['r2']:.2f}, {p_str})")
+
+    if log_result is not None:
+        x_range = np.linspace(x.min(), x.max(), 100)
+        y_log = log_result["slope"] * np.log(x_range) + log_result["intercept"]
+        p_val = log_result["p"]
+        p_str = f"p={p_val:.3f}" if p_val >= 0.001 else "p<0.001"
+        ax.plot(x_range, y_log, color="#1a9641", lw=2, linestyle="-.",
+                label=f"Log fit (R²={log_result['r2']:.2f}, {p_str})")
 
     ax.axhline(100, color="gray", lw=1.5, linestyle=":", label="Veridical (100)")
     ax.set_xlabel("Physical size")
@@ -497,12 +668,10 @@ def plot_pse_summary(pse_df, reg_result=None, save_path="pse_summary.png"):
     ax.legend()
     ax.grid(True, alpha=0.3)
 
-    # Acceptance zone width
+    # Acceptance zone width (from group fit)
     ax = axes[1]
-    ax.plot(pse_df["physicalSize"], pse_df["width_70"],
-            "s-", color="#d7191c", lw=2, ms=7, label="70% zone width")
-    ax.plot(pse_df["physicalSize"], pse_df["width_75"],
-            "^-", color="#fdae61", lw=2, ms=7, label="75% zone width")
+    ax.plot(pse_df["physicalSize"], pse_df["width_50"],
+            "^-", color="#fdae61", lw=2, ms=7, label="50% zone width")
     ax.set_xlabel("Physical size")
     ax.set_ylabel("Acceptance zone width (visual multiplier units)")
     ax.set_title("Acceptance zone width")
@@ -549,7 +718,8 @@ def plot_2d_heatmap(data, save_path="heatmap_2d.png"):
     plt.close()
 
 
-def plot_individual_pses(ind_df, reg_result=None, save_path="individual_pses.png"):
+def plot_individual_pses(ind_df, reg_result=None, save_path="individual_pses.png",
+                         log_result=None):
     if ind_df.empty:
         return
 
@@ -572,6 +742,14 @@ def plot_individual_pses(ind_df, reg_result=None, save_path="individual_pses.png
         p_str = f"p={reg_result['p']:.3f}" if reg_result["p"] >= 0.001 else "p<0.001"
         ax.plot(x_idx, y_fit, color="#d7191c", lw=2, linestyle="--",
                 label=f"Linear fit (R²={reg_result['r2']:.2f}, {p_str})", zorder=4)
+
+    if log_result is not None:
+        x_idx = np.linspace(0, len(phys_sizes) - 1, 100)
+        x_phys = np.linspace(phys_sizes[0], phys_sizes[-1], 100)
+        y_log = log_result["slope"] * np.log(x_phys) + log_result["intercept"]
+        p_str = f"p={log_result['p']:.3f}" if log_result["p"] >= 0.001 else "p<0.001"
+        ax.plot(x_idx, y_log, color="#1a9641", lw=2, linestyle="-.",
+                label=f"Log fit (R²={log_result['r2']:.2f}, {p_str})", zorder=4)
 
     ax.axhline(100, color="gray", lw=1.5, linestyle="--", label="Veridical (100)")
     ax.set_xticks(range(len(phys_sizes)))
@@ -609,10 +787,13 @@ if __name__ == "__main__":
 
     # PSE regression (group-level, 6 points)
     reg_result = pse_linear_regression(pse_df)
+    log_result = pse_log_regression(pse_df, reg_result)
 
     # Individual PSEs + t-tests + individual-level regression
     ind_pse_df = fit_individual_pses(data)
+    ind_summary_df = summarise_individual_pses(ind_pse_df)
     pse_regression_individual(ind_pse_df)
+    pse_log_regression_individual(ind_pse_df)
 
     # GLMM
     glmm_result = run_glmm_statsmodels(data)
@@ -621,17 +802,22 @@ if __name__ == "__main__":
     print("\nGenerating plots...")
     plot_psychometric_curves(curve_results,
                              os.path.join(OUTPUT_DIR, "psychometric_curves.png"))
-    plot_pse_summary(pse_df, reg_result,
-                     os.path.join(OUTPUT_DIR, "pse_summary.png"))
+    plot_pse_summary(pse_df, reg_result, ind_summary_df,
+                     os.path.join(OUTPUT_DIR, "pse_summary.png"),
+                     log_result=log_result)
     plot_2d_heatmap(data,
                     os.path.join(OUTPUT_DIR, "heatmap_2d.png"))
     plot_individual_pses(ind_pse_df, reg_result,
-                         os.path.join(OUTPUT_DIR, "individual_pses.png"))
+                         os.path.join(OUTPUT_DIR, "individual_pses.png"),
+                         log_result=log_result)
 
     pse_df.to_csv(os.path.join(OUTPUT_DIR, "pse_results.csv"), index=False)
+    if not ind_summary_df.empty:
+        ind_summary_df.to_csv(os.path.join(OUTPUT_DIR, "pse_individual_summary.csv"), index=False)
     print("\nDone. Output files:")
-    print("  psychometric_curves.png - one curve per physical size")
-    print("  pse_summary.png         - PSE and acceptance zone width with regression line")
-    print("  heatmap_2d.png          - full response surface")
-    print("  individual_pses.png     - per-participant PSEs with regression line")
-    print("  pse_results.csv         - numeric PSE table")
+    print("  psychometric_curves.png       - one curve per physical size")
+    print("  pse_summary.png               - PSE ± SD (individual fits) with linear + log fits")
+    print("  heatmap_2d.png                - full response surface")
+    print("  individual_pses.png           - per-participant PSEs with linear + log fits")
+    print("  pse_results.csv               - group-level PSE table")
+    print("  pse_individual_summary.csv    - mean ± SD per physical size (individual fits)")

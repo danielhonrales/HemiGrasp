@@ -1,4 +1,8 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Psychometric Curves Explorer</title>
 <style>
 :root {
@@ -114,12 +118,13 @@ input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
 }
 .tab:hover { color: var(--ink-2); }
 .tab.active { color: var(--ink-1); border-bottom-color: var(--accent); font-weight: 600; }
-#themeBtn {
-  margin-left: auto; margin-right: 10px;
+#themeBtn, #saveBtn {
   background: none; border: 1px solid var(--border); border-radius: 3px;
   padding: 0 8px; font-size: 10.5px; color: var(--ink-m); cursor: pointer; align-self: center;
+  margin-right: 6px;
 }
-#themeBtn:hover { color: var(--ink-2); border-color: var(--ink-m); }
+#themeBtn:hover, #saveBtn:hover { color: var(--ink-2); border-color: var(--ink-m); }
+#saveBtn { margin-left: auto; }
 
 #wrap {
   flex: 1; overflow: auto;
@@ -143,7 +148,8 @@ canvas {
   box-shadow: 0 2px 8px rgba(0,0,0,.12);
 }
 </style>
-
+</head>
+<body>
 <aside id="sidebar">
   <div class="cg">
     <div class="cl">Color scheme</div>
@@ -210,6 +216,7 @@ canvas {
       <button class="tab active" data-tab="ind">Individual panels</button>
       <button class="tab" data-tab="comb">Combined (true visual size)</button>
     </div>
+    <button id="saveBtn">Save PNG</button>
     <button id="themeBtn">Theme</button>
   </div>
   <div id="wrap"><canvas id="chart"></canvas></div>
@@ -224,27 +231,70 @@ canvas {
 const X_OBS = [50, 67.5, 75, 87.5, 100, 125, 150, 175, 200];
 
 const CURVES = [
-  { ps: 20,  pse: 90.1,  w: 36.5, pk: 0.787, y: [0.3667,0.6667,0.7833,0.8167,0.6833,0.4833,0.2667,0.05,  0.0   ] },
-  { ps: 40,  pse: 109.5, w: 30.1, pk: 0.866, y: [0.0333,0.3333,0.45,  0.7167,0.8167,0.7167,0.3833,0.1,   0.05  ] },
-  { ps: 60,  pse: 108.9, w: 29.4, pk: 0.868, y: [0.0333,0.2667,0.4333,0.7705,0.8333,0.6667,0.3667,0.1667,0.05  ] },
-  { ps: 80,  pse: 116.7, w: 36.7, pk: 0.830, y: [0.0167,0.3,   0.4333,0.7167,0.7667,0.7667,0.4833,0.3,   0.2   ] },
-  { ps: 100, pse: 132.0, w: 44.4, pk: 0.980, y: [0.0333,0.2167,0.45,  0.7,   0.85,  0.9492,0.8,   0.6167,0.4098] },
-  { ps: 120, pse: 136.8, w: 55.2, pk: 0.916, y: [0.0,   0.3,   0.55,  0.7667,0.9,   0.9,   0.7,   0.65,  0.6667] },
+  { ps: 20,  pse: 90.1,  w: 36.5, pk: 0.787,
+    y: [0.3667,0.6667,0.7833,0.8167,0.6833,0.4833,0.2667,0.05,0.0],
+    bands: { 0.5: [60.78,121.93], 0.7: [67.96,111.58], 0.75: [70.48,108.58] },
+    ind: { pse: [101.3136,83.2304,86.4361,61.7524,97.416,108.6203,76.2742,91.8553,73.946,75.6788,90.8504,124.5247],
+           w:   [31.7207,19.3294,54.7937,22.0331,35.3499,36.2088,18.7076,16.717,22.9501,22.8569,43.712,22.0184],
+           pk:  [1.0,0.902,0.9169,1.0,1.0,1.0,0.9153,1.0,0.8641,0.7566,1.0,1.0] } },
+  { ps: 40,  pse: 109.5, w: 30.1, pk: 0.866,
+    y: [0.0333,0.3333,0.45,0.7167,0.8167,0.7167,0.3833,0.1,0.05],
+    bands: { 0.5: [78.17,138.65], 0.7: [87.24,129.59], 0.75: [89.64,127.19] },
+    ind: { pse: [113.8249,117.1344,119.464,80.4398,126.0625,104.5574,126.1561,102.8424,114.1836,77.0191,105.6261,113.6702],
+           w:   [29.424,23.9133,30.2977,17.5227,42.37,32.7787,39.7244,17.4041,25.1461,19.5311,23.057,14.2537],
+           pk:  [1.0,0.8825,1.0,1.0,1.0,1.0,0.9405,0.9782,0.9508,0.8812,1.0,1.0] } },
+  { ps: 60,  pse: 108.9, w: 29.4, pk: 0.868,
+    y: [0.0333,0.2667,0.4333,0.7705,0.8333,0.6667,0.3667,0.1667,0.05],
+    bands: { 0.5: [77.36,136.33], 0.7: [86.51,127.18], 0.75: [88.01,126.91] },
+    ind: { pse: [103.4487,113.9454,114.334,71.4318,114.0667,106.7726,146.6906,87.5361,115.3656,100.1213,98.5784,109.8537],
+           w:   [29.9685,26.1658,27.9288,15.913,48.8668,27.157,37.152,15.1353,21.7371,23.5501,13.8823,20.5093],
+           pk:  [0.9591,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.7191,1.0,1.0] } },
+  { ps: 80,  pse: 116.7, w: 36.7, pk: 0.830,
+    y: [0.0167,0.3,0.4333,0.7167,0.7667,0.7667,0.4833,0.3,0.2],
+    bands: { 0.5: [79.35,147.18], 0.7: [88.94,138.75], 0.75: [91.53,136.16] },
+    ind: { pse: [86.468,104.2055,117.7644,82.3034,125.0251,127.6659,163.6388,93.2327,126.4275,111.0556,117.6355,110.7047],
+           w:   [11.1778,21.9494,28.9091,20.3099,67.7454,35.9441,42.7018,23.8305,24.674,35.219,25.3266,19.6876],
+           pk:  [0.9336,1.0,1.0,1.0,1.0,0.9887,1.0,0.984,0.9945,0.9794,1.0,1.0] } },
+  { ps: 100, pse: 132.0, w: 44.4, pk: 0.980,
+    y: [0.0333,0.2167,0.45,0.7,0.85,0.9492,0.8,0.6167,0.4098],
+    bands: { 0.5: [80.14,180.03], 0.7: [96.23,168.35], 0.75: [100.59,164.6] },
+    ind: { pse: [130.3479,128.3968,131.1786,113.3833,150.4957,118.6154,162.3772,123.4371,116.2239,138.2566,151.3781,132.7835],
+           w:   [59.6087,42.9807,37.2611,45.4432,80.3206,30.877,45.2232,44.7889,21.7761,51.2167,50.6942,43.3424],
+           pk:  [0.8084,1.0,1.0,1.0,1.0,1.0,1.0,0.8883,1.0,1.0,1.0,1.0] } },
+  { ps: 120, pse: 136.8, w: 55.2, pk: 0.916,
+    y: [0.0,0.3,0.55,0.7667,0.9,0.9,0.7,0.65,0.6667],
+    bands: { 0.5: [77.5,184.74], 0.7: [95.92,176.92], 0.75: [101.03,173.56] },
+    ind: { pse: [133.5493,132.31,154.6819,142.1069,147.7466,97.3293,157.4917,108.9386,112.9601,185.5554,152.4334,146.1334],
+           w:   [55.1328,43.207,56.0816,67.0661,89.4497,31.8346,60.4756,42.7866,24.4707,74.6049,45.6979,64.2116],
+           pk:  [0.9975,1.0,0.8592,1.0,1.0,1.0,1.0,1.0,0.9775,0.8848,1.0,0.9004] } },
 ];
 
 function bell(x, pse, w, pk) {
   return pk * Math.exp(-Math.pow(x - pse, 2) / (2 * w * w));
 }
 
-// Pre-generate fine curves (200 pts each)
+// Pre-generate fine curves (200 pts each) + individual mean ± SD band
 CURVES.forEach(c => {
   c.xf = []; c.yf = []; c.xfTrue = []; c.xTrue = X_OBS.map(x => x * c.ps / 100);
+  const N = c.ind.pse.length;
+  const indMat = [];
   for (let i = 0; i < 200; i++) {
     const x = 50 + 150 * i / 199;
     c.xf.push(x);
     c.yf.push(bell(x, c.pse, c.w, c.pk));
     c.xfTrue.push(x * c.ps / 100);
+    indMat.push(c.ind.pse.map((p, j) => bell(x, p, c.ind.w[j], c.ind.pk[j])));
   }
+  c.yfMean  = indMat.map(ys => ys.reduce((a,b) => a+b, 0) / N);
+  c.yfStdLo = indMat.map((ys, xi) => {
+    const m = c.yfMean[xi], sd = Math.sqrt(ys.reduce((a,b) => a+(b-m)**2, 0) / (N-1));
+    return Math.max(0, m - sd);
+  });
+  c.yfStdHi = indMat.map((ys, xi) => {
+    const m = c.yfMean[xi], sd = Math.sqrt(ys.reduce((a,b) => a+(b-m)**2, 0) / (N-1));
+    return Math.min(1.05, m + sd);
+  });
+  c.pseMean = c.ind.pse.reduce((a,b) => a+b, 0) / N;
 });
 
 // ═══════════════════════════════════════════════
@@ -407,7 +457,7 @@ function drawAxesTicks(p, axColor, textColor, showY) {
   [50, 100, 150, 200].forEach(x => {
     const tx = p.mX(x);
     ctx.beginPath(); ctx.moveTo(tx, p.b); ctx.lineTo(tx, p.b + 3); ctx.stroke();
-    ctx.fillText(x, tx, p.b + fs + 1);
+    ctx.fillText(x + '%', tx, p.b + fs + 1);
   });
   if (showY !== false) {
     ctx.textAlign = 'right';
@@ -457,14 +507,14 @@ function drawPanel(c, idx, px, py, pw, ph, colors, showY = true) {
   }
 
   if (S.band) {
-    const above = c.xf.filter((x, i) => c.yf[i] >= S.thresh);
-    if (above.length) {
-      const bL = p.mX(Math.min(...above)), bR = p.mX(Math.max(...above));
+    const band = c.bands[S.thresh];
+    if (band) {
       ctx.fillStyle = col + '28';
-      ctx.fillRect(bL, p.t, bR - bL, p.h);
+      ctx.fillRect(p.mX(band[0]), p.t, p.mX(band[1]) - p.mX(band[0]), p.h);
     }
   }
 
+  // Group Gaussian curve
   ctx.strokeStyle = col; ctx.lineWidth = S.lw; ctx.setLineDash(dash);
   ctx.beginPath();
   c.xf.forEach((x, i) => {
@@ -475,7 +525,7 @@ function drawPanel(c, idx, px, py, pw, ph, colors, showY = true) {
 
   if (S.pse) {
     ctx.strokeStyle = col; ctx.lineWidth = 0.85; ctx.globalAlpha = 0.65;
-    ctx.beginPath(); ctx.moveTo(p.mX(c.pse), p.t); ctx.lineTo(p.mX(c.pse), p.b); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.mX(c.pseMean), p.t); ctx.lineTo(p.mX(c.pseMean), p.b); ctx.stroke();
     ctx.globalAlpha = 1;
   }
 
@@ -504,7 +554,7 @@ function drawPanel(c, idx, px, py, pw, ph, colors, showY = true) {
     ctx.fillStyle = ink1;
     ctx.font = `${S.fontTick}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText(`PSE = ${c.pse.toFixed(1)}%`, p.mX(c.pse), p.t - 3);
+    ctx.fillText(`PSE = ${c.pseMean.toFixed(1)}%`, p.mX(c.pseMean), p.t - 3);
   }
 }
 
@@ -568,9 +618,9 @@ function drawCombined() {
   // Acceptance bands
   if (S.band) {
     CURVES.forEach((c, i) => {
-      const above = c.xfTrue.filter((x, j) => c.yf[j] >= S.thresh);
-      if (above.length) {
-        const bL = mX(Math.min(...above)), bR = mX(Math.max(...above));
+      const band = c.bands[S.thresh];
+      if (band) {
+        const bL = mX(band[0] * c.ps / 100), bR = mX(band[1] * c.ps / 100);
         ctx.fillStyle = colors[i] + '22';
         ctx.fillRect(bL, t, bR - bL, ph2);
       }
@@ -601,7 +651,7 @@ function drawCombined() {
   // PSE lines
   if (S.pse) {
     CURVES.forEach((c, i) => {
-      const truePS = c.ps * c.pse / 100;
+      const truePS = c.ps * c.pseMean / 100;
       ctx.strokeStyle = colors[i]; ctx.lineWidth = 0.85;
       ctx.globalAlpha = 0.6; ctx.setLineDash([3, 2]);
       ctx.beginPath(); ctx.moveTo(mX(truePS), t); ctx.lineTo(mX(truePS), b); ctx.stroke();
@@ -664,7 +714,7 @@ function drawCombined() {
     ctx.fillStyle = ink1; ctx.font = `${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign = 'left';
     ctx.fillText(`${c.ps} mm`, LX + 27, LY + 4);
     if (S.pse) {
-      const truePS = (c.ps * c.pse / 100).toFixed(0);
+      const truePS = (c.ps * c.pseMean / 100).toFixed(0);
       ctx.fillStyle = ink1; ctx.font = `${S.fontTick}px system-ui, sans-serif`;
       ctx.fillText(`PSE=${truePS}`, LX + 27, LY + S.fontTick + 3);
     }
@@ -834,6 +884,12 @@ function toggleTheme() {
   render();
 }
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'psychometric_curves_study1.png';
+  a.href = C.toDataURL('image/png');
+  a.click();
+});
 
 // Dark mode OS change
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -844,3 +900,5 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () 
 document.documentElement.dataset.theme = 'light';
 render();
 </script>
+</body>
+</html>
