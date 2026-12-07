@@ -9,7 +9,7 @@ import numpy as np
 
 # Load data
 P_THRESHOLD = 0.7
-pids = [1,2,3,4,5,6,7,8,9,10,11,12,13]
+pids = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
 
 all_trials = []
 all_data = []
