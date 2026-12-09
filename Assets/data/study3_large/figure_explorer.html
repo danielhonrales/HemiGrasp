@@ -1,4 +1,8 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Psychometric Curves — Study 3</title>
 <style>
 :root {
@@ -72,10 +76,11 @@ input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
   cursor: pointer; transition: color .1s, border-color .1s; }
 .tab:hover { color: var(--ink-2); }
 .tab.active { color: var(--ink-1); border-bottom-color: var(--accent); font-weight: 600; }
-#themeBtn { margin-left: auto; margin-right: 10px; background: none;
-  border: 1px solid var(--border); border-radius: 3px;
-  padding: 0 8px; font-size: 10.5px; color: var(--ink-m); cursor: pointer; align-self: center; }
-#themeBtn:hover { color: var(--ink-2); border-color: var(--ink-m); }
+#themeBtn, #saveBtn { background: none; border: 1px solid var(--border); border-radius: 3px;
+  padding: 0 8px; font-size: 10.5px; color: var(--ink-m); cursor: pointer; align-self: center;
+  margin-right: 6px; }
+#themeBtn:hover, #saveBtn:hover { color: var(--ink-2); border-color: var(--ink-m); }
+#saveBtn { margin-left: auto; }
 #wrap { flex: 1; overflow: auto; display: flex; align-items: flex-start;
   justify-content: center; padding: 14px; background: var(--page); }
 canvas { display: block; background: var(--surface);
@@ -85,7 +90,8 @@ canvas { display: block; background: var(--surface);
   color: var(--ink-2); border-radius: 3px; pointer-events: none; z-index: 200;
   line-height: 1.6; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 </style>
-
+</head>
+<body>
 <aside id="sidebar">
   <div class="cg">
     <div class="cl">Color scheme</div>
@@ -144,6 +150,7 @@ canvas { display: block; background: var(--surface);
       <button class="tab active" data-tab="ind">Individual panels</button>
       <button class="tab" data-tab="comb">Combined</button>
     </div>
+    <button id="saveBtn">Save PNG</button>
     <button id="themeBtn">Theme</button>
   </div>
   <div id="wrap"><canvas id="chart"></canvas></div>
@@ -154,25 +161,29 @@ canvas { display: block; background: var(--surface);
 // ── DATA ──────────────────────────────────────────────────────────────────────
 const CURVES = [
   { title: 'Small — One-hand',
-    pse: 61.41,  w: 15.94, pk: 0.877, lo75:  52.49, hi75:  70.33,
-    xMin: 33,  xMax: 74, xticks: [40, 50, 60, 70],
+    pse: 61.41,  w: 15.94, pk: 0.877,
+    xMin: 33,  xMax: 63, xticks: [40, 50, 60],
     xobs: [40,42,44,46,48,50,52,54,56,58,60],
-    y:    [0.3500,0.4333,0.4833,0.5500,0.5833,0.7167,0.7167,0.7833,0.8167,0.9000,0.8500] },
+    y:    [0.3500,0.4333,0.4833,0.5500,0.5833,0.7167,0.7167,0.7833,0.8167,0.9000,0.8500],
+    indPse: [58.3525,52.5573,59.4756,57.3087,57.8711,49.5259,53.0506,55.4183,49.9999,53.2895,54.3514,47.5803] },
   { title: 'Large — One-hand',
-    pse: 99.82,  w: 73.26, pk: 0.813, lo75:  70.39, hi75: 129.25,
+    pse: 99.82,  w: 73.26, pk: 0.813,
     xMin: 77,  xMax: 190, xticks: [80, 100, 120, 140, 160, 180],
     xobs: [80,90,100,110,120,130,140,150,160,170,180],
-    y:    [0.8000,0.8000,0.7833,0.8167,0.8167,0.7167,0.6500,0.6833,0.6000,0.5667,0.3833] },
+    y:    [0.8000,0.8000,0.7833,0.8167,0.8167,0.7167,0.6500,0.6833,0.6000,0.5667,0.3833],
+    indPse: [98.7275,105.0308,97.0976,81.8348,137.0278,108.809,151.4306,98.5378,129.9996,180.0,110.4297,128.127] },
   { title: 'Small — Two-hand',
-    pse: 70.33,  w: 20.00, pk: 0.869, lo75:  59.46, hi75:  81.20,
-    xMin: 33,  xMax: 74, xticks: [40, 50, 60, 70],
+    pse: 70.33,  w: 20.00, pk: 0.869,
+    xMin: 33,  xMax: 63, xticks: [40, 50, 60],
     xobs: [40,42,44,46,48,50,52,54,56,58,60],
-    y:    [0.3167,0.4000,0.3167,0.4500,0.4333,0.5000,0.5500,0.6167,0.6000,0.7000,0.8500] },
+    y:    [0.3167,0.4000,0.3167,0.4500,0.4333,0.5000,0.5500,0.6167,0.6000,0.7000,0.8500],
+    indPse: [60.0,56.5757,60.0,59.3467,58.8426,48.7092,60.0,60.0,42.2918,60.0,60.0,53.6142] },
   { title: 'Large — Two-hand',
-    pse: 132.75, w: 69.49, pk: 0.819, lo75: 103.60, hi75: 161.90,
+    pse: 132.75, w: 69.49, pk: 0.819,
     xMin: 77,  xMax: 190, xticks: [80, 100, 120, 140, 160, 180],
     xobs: [80,90,100,110,120,130,140,150,160,170,180],
-    y:    [0.6102,0.6780,0.7167,0.8000,0.8000,0.8333,0.8167,0.7966,0.7458,0.6610,0.6949] },
+    y:    [0.6102,0.6780,0.7167,0.8000,0.8000,0.8333,0.8167,0.7966,0.7458,0.6610,0.6949],
+    indPse: [134.4446,120.3023,136.1354,88.951,132.7038,159.7118,140.8944,180.0,153.3057,150.3669,106.364,129.9996] },
 ];
 
 function bell(x, pse, w, pk) {
@@ -186,6 +197,7 @@ CURVES.forEach(c => {
     c.xf.push(x);
     c.yf.push(bell(x, c.pse, c.w, c.pk));
   }
+  c.pseMean = c.indPse.reduce((a, b) => a + b, 0) / c.indPse.length;
 });
 
 // ── COLOR SCHEMES ─────────────────────────────────────────────────────────────
@@ -334,7 +346,7 @@ function drawPanel(c, idx, px, py, pw, ph, colors, showY = true) {
 
   if (S.pse) {
     ctx.strokeStyle = col; ctx.lineWidth = 0.85; ctx.globalAlpha = 0.65;
-    ctx.beginPath(); ctx.moveTo(p.mX(c.pse),p.t); ctx.lineTo(p.mX(c.pse),p.b); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.mX(c.pseMean),p.t); ctx.lineTo(p.mX(c.pseMean),p.b); ctx.stroke();
     ctx.globalAlpha = 1;
   }
 
@@ -358,12 +370,18 @@ function drawPanel(c, idx, px, py, pw, ph, colors, showY = true) {
 
   // PSE label above PSE line
   if (S.pse) {
-    const psX = p.mX(c.pse);
+    const psX = p.mX(c.pseMean);
+    ctx.fillStyle = ink1;
+    ctx.font = `${S.fontTick}px system-ui, sans-serif`;
     if (psX >= p.l && psX <= p.r) {
-      ctx.fillStyle = ink1;
-      ctx.font = `${S.fontTick}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(`PSE = ${c.pse.toFixed(1)} mm`, psX, p.t - 3);
+      ctx.fillText(`PSE = ${c.pseMean.toFixed(1)} mm`, psX, p.t - 3);
+    } else if (psX > p.r) {
+      ctx.textAlign = 'right';
+      ctx.fillText(`PSE = ${c.pseMean.toFixed(1)} mm →`, p.r, p.t - 3);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillText(`← PSE = ${c.pseMean.toFixed(1)} mm`, p.l, p.t - 3);
     }
   }
 }
@@ -372,8 +390,8 @@ function drawPanel(c, idx, px, py, pw, ph, colors, showY = true) {
 function drawIndividual() {
   const cols = 2, rows = 2;
   const CW = 310, CH = 235;
-  const GAP = 12, OUTER = 10;
-  const YLABEL_W = 30, XLABEL_H = 22;
+  const GAP = 16, OUTER = 10;
+  const YLABEL_W = 22, XLABEL_H = 22;
   const W = YLABEL_W + OUTER + CW*cols + GAP*(cols-1) + OUTER;
   const H = OUTER + CH*rows + GAP*(rows-1) + OUTER + XLABEL_H;
 
@@ -420,7 +438,7 @@ function drawIndividual() {
     const txt = `P ≥ ${S.thresh}`;
     ctx.font = `${S.fontTick}px system-ui, sans-serif`;
     const txtW = ctx.measureText(txt).width;
-    const lx = W - OUTER, ly = H - 5;
+    const lx = panelsLeft + panelsW - 10, ly = H - 5;
     ctx.fillStyle = col0 + '28';
     ctx.fillRect(lx-txtW-14, ly-S.fontTick+2, 12, S.fontTick-1);
     ctx.fillStyle = ink1;
@@ -600,6 +618,12 @@ document.querySelectorAll('.tab').forEach(btn =>
 document.getElementById('themeBtn').addEventListener('click', () => {
   document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; render();
 });
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'psychometric_curves_study3.png';
+  a.href = C.toDataURL('image/png');
+  a.click();
+});
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (!document.documentElement.dataset.theme) render();
 });
@@ -608,3 +632,5 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () 
 document.documentElement.dataset.theme = 'light';
 render();
 </script>
+</body>
+</html>

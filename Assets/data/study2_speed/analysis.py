@@ -69,20 +69,28 @@ def prepare_data(data):
     data["direction"] = data["direction"].astype(str)
 
     # Exclude participants who haven't completed the task yet
-    # (binary response not yet recorded)
-    nan_counts = data.groupby("pid")["binary"].apply(lambda s: s.isna().sum())
+    # (response not yet recorded)
+    nan_counts = data.groupby("pid")["congruency"].apply(lambda s: s.isna().sum())
     excluded_pids = nan_counts[nan_counts > 0.5 * data.groupby("pid").size().max()].index
     if len(excluded_pids) > 0:
-        print(f"Excluding participants with mostly missing 'binary' data: {list(excluded_pids)}")
+        print(f"Excluding participants with mostly missing 'congruency' data: {list(excluded_pids)}")
         data = data[~data["pid"].isin(excluded_pids)]
 
-    n_missing = data["binary"].isna().sum()
+    n_missing = data["congruency"].isna().sum()
     if n_missing > 0:
-        print(f"Dropping {n_missing} row(s) with missing 'binary' values")
-        data = data.dropna(subset=["binary"])
+        print(f"Dropping {n_missing} row(s) with missing 'congruency' values")
+        data = data.dropna(subset=["congruency"])
+
+    # Drop rows with an invalid response code (should be 0 or 1 only)
+    n_invalid = (~data["congruency"].isin([0, 1])).sum()
+    if n_invalid > 0:
+        bad = data.loc[~data["congruency"].isin([0, 1]), ["pid", "trial", "congruency"]]
+        print(f"Dropping {n_invalid} row(s) with invalid 'congruency' values (not 0/1):")
+        print(bad.to_string(index=False))
+        data = data[data["congruency"].isin([0, 1])]
 
     # Use 'congruent' as the response column name throughout (1 = match, 0 = no match)
-    data["congruent"] = data["binary"].astype(int)
+    data["congruent"] = data["congruency"].astype(int)
 
     # Log ratio: 0 = perfect veridical match, positive = visual faster than physical
     data["log_ratio"] = np.log(data["visual"] / 100.0)
@@ -217,10 +225,9 @@ def summarise_pse(curve_results):
             "PSE": r["pse"],
             "PSE_SE": r["pse_se"],
             "bias": r["bias"],
-            "width_70": r["width_70"],
-            "width_75": r["width_75"],
-            "lower_70": r["lower_70"],
-            "upper_70": r["upper_70"],
+            "width_50": r["upper_50"] - r["lower_50"],
+            "lower_50": r["lower_50"],
+            "upper_50": r["upper_50"],
         })
     df = pd.DataFrame(rows)
     print("\nPSE Summary (veridical = 100):")
@@ -364,6 +371,86 @@ def fit_individual_pses(data):
     return df
 
 
+def summarise_individual_pses(ind_pse_df):
+    """
+    Mean +/- SD of per-participant PSEs, one-sample t-tests vs veridical (100),
+    for every (direction, physical speed) cell. Also runs a paired t-test
+    comparing each participant's mean PSE (averaged across physical speeds)
+    in the grow vs shrink direction.
+    """
+    if ind_pse_df.empty:
+        print("  No individual PSEs to summarise.")
+        return pd.DataFrame()
+
+    cells = ind_pse_df.groupby(["direction", "physical"])
+    n_tests = cells.ngroups
+    alpha_bonf = 0.05 / n_tests
+
+    print("\n" + "="*60)
+    print("INDIVIDUAL PSE SUMMARY (mean ± SD per direction x physical speed)")
+    print(f"Bonferroni: alpha = 0.05/{n_tests} = {alpha_bonf:.4f}  (* = Bonf. sig, "
+          "dagger = p<0.05 uncorrected)")
+    print("Shapiro-Wilk: normal = 'yes' if p >= .05 (fails to reject normality)")
+    print("="*60)
+
+    rows = []
+    for (direction, ps), sub in cells:
+        pses = sub["PSE"].dropna()
+        n = len(pses)
+        if n < 2:
+            print(f"  {direction:6s} phys={ps:5.0f}  n={n} (too few for t-test)")
+            continue
+        mean = pses.mean()
+        std = pses.std(ddof=1)
+        se = std / np.sqrt(n)
+
+        if n >= 3:
+            sw_w, sw_p = stats.shapiro(pses)
+        else:
+            sw_w, sw_p = np.nan, np.nan
+
+        t, p = stats.ttest_1samp(pses, popmean=100.0)
+        d = (mean - 100.0) / std if std > 0 else np.nan
+        sig = "*" if p < alpha_bonf else ("†" if p < 0.05 else "")
+        rows.append({
+            "direction": direction, "physical": ps,
+            "PSE_mean": mean, "PSE_std": std, "PSE_se": se, "n": n,
+            "bias": mean - 100.0,
+            "shapiro_W": sw_w, "shapiro_p": sw_p,
+            "normal": ("yes" if sw_p >= 0.05 else "NO") if not np.isnan(sw_p) else "n/a",
+            "t": t, "p": p,
+            "p_bonf": min(p * n_tests, 1.0), "cohen_d": d, "sig": sig,
+        })
+
+    df = pd.DataFrame(rows).sort_values(["direction", "physical"]).reset_index(drop=True)
+    if not df.empty:
+        print(df[["direction", "physical", "PSE_mean", "PSE_std", "PSE_se", "n",
+                  "bias", "shapiro_W", "shapiro_p", "normal",
+                  "t", "p", "p_bonf", "cohen_d", "sig"]].to_string(index=False))
+
+        n_nonnormal = (df["normal"] == "NO").sum()
+        if n_nonnormal > 0:
+            print(f"\n  Warning: {n_nonnormal} group(s) deviate from normality (Shapiro-Wilk p<.05) — "
+                  "t-test results for these groups should be interpreted with caution.")
+
+    # Paired t-test: grow vs shrink (participant-mean PSE across physical speeds)
+    per_pid_dir = ind_pse_df.groupby(["pid", "direction"])["PSE"].mean().unstack("direction")
+    if {"grow", "shrink"}.issubset(per_pid_dir.columns):
+        paired = per_pid_dir.dropna(subset=["grow", "shrink"])
+        if len(paired) >= 3:
+            diff = paired["grow"] - paired["shrink"]
+            sw_w_d, sw_p_d = stats.shapiro(diff)
+            t_p, p_p = stats.ttest_rel(paired["grow"], paired["shrink"])
+            d_p = diff.mean() / diff.std(ddof=1)
+            print(f"\n  Paired t-test (grow vs shrink, participant-mean PSE):  n={len(paired)}")
+            print(f"    Shapiro-Wilk on differences: W={sw_w_d:.3f}  p={sw_p_d:.4f}"
+                  f"  ({'normal' if sw_p_d >= 0.05 else 'NOT normal'})")
+            print(f"    mean diff = {diff.mean():+.1f}  SD = {diff.std():.1f}")
+            print(f"    t = {t_p:.3f}  p = {p_p:.4f}{'  *' if p_p < 0.05 else ''}  d = {d_p:.3f}")
+
+    return df
+
+
 # =============================================================================
 # 6. GLMM
 # =============================================================================
@@ -423,11 +510,10 @@ def plot_psychometric_curves(curve_results, direction, save_path):
                    alpha=0.8, label=f"PSE={r['pse']:.1f}")
         ax.axvline(100, color="gray", lw=1, linestyle=":", alpha=0.6,
                    label="Veridical (100)")
-        if not np.isnan(r["lower_70"]):
-            ax.axvspan(r["lower_70"], r["upper_70"], alpha=0.12,
-                       color=colors[i], label="70% zone")
+        if not np.isnan(r["lower_50"]):
+            ax.axvspan(r["lower_50"], r["upper_50"], alpha=0.12,
+                       color=colors[i], label="50% zone")
         ax.axhline(0.5, color="gray", lw=0.8, linestyle=":", alpha=0.5)
-        ax.axhline(0.7, color="gray", lw=0.8, linestyle="-.", alpha=0.4)
         ax.set_title(f"Physical speed = {ps:.0f}", fontsize=11)
         ax.set_xlabel("Visual speed multiplier (%)")
         ax.set_ylabel("P(yes — match)")
@@ -446,9 +532,11 @@ def plot_psychometric_curves(curve_results, direction, save_path):
     plt.close()
 
 
-def plot_pse_summary(pse_dfs, reg_results, save_path="pse_summary.png"):
+def plot_pse_summary(pse_dfs, reg_results, ind_summary_df=None, save_path="pse_summary.png"):
     """
     pse_dfs / reg_results: dicts keyed by direction ("grow", "shrink")
+    ind_summary_df: combined individual-fit summary (direction, physical, PSE_mean, PSE_std, ...)
+                    Preferred over the group-fit CI when available.
     """
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     dir_colors = {"grow": "#2c7bb6", "shrink": "#d7191c"}
@@ -456,10 +544,20 @@ def plot_pse_summary(pse_dfs, reg_results, save_path="pse_summary.png"):
     ax = axes[0]
     for direction, pse_df in pse_dfs.items():
         color = dir_colors.get(direction, None)
-        ax.errorbar(pse_df["physical"], pse_df["PSE"],
-                    yerr=pse_df["PSE_SE"] * 1.96,
-                    fmt="o-", color=color, capsize=5, lw=2, ms=7,
-                    label=f"{direction} PSE ± 95% CI", zorder=3)
+
+        ind_sub = None
+        if ind_summary_df is not None and not ind_summary_df.empty:
+            ind_sub = ind_summary_df[ind_summary_df["direction"] == direction]
+
+        if ind_sub is not None and not ind_sub.empty:
+            x, y, yerr = ind_sub["physical"], ind_sub["PSE_mean"], ind_sub["PSE_std"]
+            label = f"{direction} PSE ± SD (individual fits)"
+        else:
+            x, y, yerr = pse_df["physical"], pse_df["PSE"], pse_df["PSE_SE"] * 1.96
+            label = f"{direction} PSE ± 95% CI (group fit)"
+
+        ax.errorbar(x, y, yerr=yerr, fmt="o-", color=color, capsize=5, lw=2, ms=7,
+                    label=label, zorder=3)
 
         reg_result = reg_results.get(direction)
         if reg_result is not None:
@@ -480,11 +578,11 @@ def plot_pse_summary(pse_dfs, reg_results, save_path="pse_summary.png"):
     ax = axes[1]
     for direction, pse_df in pse_dfs.items():
         color = dir_colors.get(direction, None)
-        ax.plot(pse_df["physical"], pse_df["width_70"],
-                "s-", color=color, lw=2, ms=7, label=f"{direction} 70% zone width")
+        ax.plot(pse_df["physical"], pse_df["width_50"],
+                "s-", color=color, lw=2, ms=7, label=f"{direction} 50% zone width")
     ax.set_xlabel("Physical speed")
     ax.set_ylabel("Acceptance zone width (visual multiplier units)")
-    ax.set_title("Acceptance zone width (70%)")
+    ax.set_title("Acceptance zone width (50%)")
     ax.legend(fontsize=8)
     ax.grid(True, alpha=0.3)
 
@@ -582,6 +680,7 @@ if __name__ == "__main__":
 
     pse_dfs = {}
     reg_results = {}
+    ind_pse_dfs = []
 
     for direction in sorted(data["direction"].unique()):
         print("\n" + "#"*60)
@@ -599,6 +698,8 @@ if __name__ == "__main__":
 
         ind_pse_df = fit_individual_pses(sub)
         pse_regression_individual(ind_pse_df)
+        if not ind_pse_df.empty:
+            ind_pse_dfs.append(ind_pse_df.assign(direction=direction))
 
         pse_dfs[direction] = pse_df
         reg_results[direction] = reg_result
@@ -613,7 +714,16 @@ if __name__ == "__main__":
 
         pse_df.to_csv(os.path.join(OUTPUT_DIR, f"pse_results_{direction}.csv"), index=False)
 
-    plot_pse_summary(pse_dfs, reg_results, os.path.join(OUTPUT_DIR, "pse_summary.png"))
+    ind_pse_df_all = pd.concat(ind_pse_dfs, ignore_index=True) if ind_pse_dfs else pd.DataFrame()
+    ind_summary_df = summarise_individual_pses(ind_pse_df_all)
+
+    plot_pse_summary(pse_dfs, reg_results, ind_summary_df,
+                     os.path.join(OUTPUT_DIR, "pse_summary.png"))
+
+    if not ind_pse_df_all.empty:
+        ind_pse_df_all.to_csv(os.path.join(OUTPUT_DIR, "individual_pses.csv"), index=False)
+    if not ind_summary_df.empty:
+        ind_summary_df.to_csv(os.path.join(OUTPUT_DIR, "individual_pse_summary.csv"), index=False)
 
     # GLMM across both directions
     glmm_result = run_glmm_statsmodels(data)
@@ -623,4 +733,6 @@ if __name__ == "__main__":
     print("  heatmap_2d_<direction>.png          - full response surface")
     print("  individual_pses_<direction>.png     - per-participant PSEs with regression line")
     print("  pse_results_<direction>.csv         - numeric PSE table")
-    print("  pse_summary.png                     - PSE and acceptance zone width, both directions")
+    print("  pse_summary.png                     - PSE ± SD (individual fits), both directions")
+    print("  individual_pses.csv                 - per-participant PSE fits (pid x physical x direction)")
+    print("  individual_pse_summary.csv          - mean ± SD per direction x physical (individual fits)")

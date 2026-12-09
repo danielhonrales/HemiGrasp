@@ -1,12 +1,15 @@
-
-<title>Psychometric Curves — Study 2</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Psychometric Curves Explorer — Study 2</title>
 <style>
 :root {
   --page:    #f2f2ef; --surface: #fcfcfb; --sidebar: #e8e8e4;
   --ink-1:   #0d0d0b; --ink-2:   #4e4d4a; --ink-m:   #888784;
   --grid-c:  #ddddd8; --axis-c:  #c0bfba; --border:  rgba(13,13,11,0.12);
   --accent:  #2a78d6;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -14,22 +17,19 @@
     --ink-1:   #f5f5f4; --ink-2:   #c3c2b7; --ink-m:   #898781;
     --grid-c:  #2c2c2a; --axis-c:  #383835; --border:  rgba(245,245,244,0.10);
     --accent:  #3987e5;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
   }
 }
 :root[data-theme="dark"] {
-  --page: #111114; --surface: #1a1a19; --sidebar: #0d0d10;
-  --ink-1: #f5f5f4; --ink-2: #c3c2b7; --ink-m: #898781;
-  --grid-c: #2c2c2a; --axis-c: #383835; --border: rgba(245,245,244,0.10);
-  --accent: #3987e5;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --page:    #111114; --surface: #1a1a19; --sidebar: #0d0d10;
+  --ink-1:   #f5f5f4; --ink-2:   #c3c2b7; --ink-m:   #898781;
+  --grid-c:  #2c2c2a; --axis-c:  #383835; --border:  rgba(245,245,244,0.10);
+  --accent:  #3987e5;
 }
 :root[data-theme="light"] {
-  --page: #f2f2ef; --surface: #fcfcfb; --sidebar: #e8e8e4;
-  --ink-1: #0d0d0b; --ink-2: #4e4d4a; --ink-m: #888784;
-  --grid-c: #ddddd8; --axis-c: #c0bfba; --border: rgba(13,13,11,0.12);
-  --accent: #2a78d6;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --page:    #f2f2ef; --surface: #fcfcfb; --sidebar: #e8e8e4;
+  --ink-1:   #0d0d0b; --ink-2:   #4e4d4a; --ink-m:   #888784;
+  --grid-c:  #ddddd8; --axis-c:  #c0bfba; --border:  rgba(13,13,11,0.12);
+  --accent:  #2a78d6;
 }
 *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -38,60 +38,53 @@ body {
   display: flex; height: 100vh; overflow: hidden;
 }
 #sidebar {
-  width: 198px; flex-shrink: 0; background: var(--sidebar);
+  width: 200px; flex-shrink: 0; background: var(--sidebar);
   border-right: 1px solid var(--border); overflow-y: auto;
   display: flex; flex-direction: column;
 }
 .cg { padding: 9px 11px; border-bottom: 1px solid var(--border); }
 .cg:last-child { border-bottom: none; }
-.cl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em;
-  text-transform: uppercase; color: var(--ink-m); margin-bottom: 5px; }
+.cl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-m); margin-bottom: 5px; }
 .cr { display: flex; align-items: center; padding: 1.5px 0; }
-.cr label { display: flex; align-items: center; gap: 5px; cursor: pointer;
-  color: var(--ink-2); font-size: 11.5px; line-height: 1.35; width: 100%; }
+.cr label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--ink-2); font-size: 11.5px; line-height: 1.35; width: 100%; }
 .cr label:hover { color: var(--ink-1); }
-input[type="radio"],input[type="checkbox"] {
-  accent-color: var(--accent); width: 13px; height: 13px; cursor: pointer; flex-shrink: 0; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width: 13px; height: 13px; cursor: pointer; flex-shrink: 0; }
 .rrow { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
 input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
-.rv { font-size: 11px; font-variant-numeric: tabular-nums;
-  color: var(--ink-m); min-width: 22px; text-align: right; }
+.rv { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--ink-m); min-width: 22px; text-align: right; }
 #content { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 #topbar {
   display: flex; align-items: stretch; gap: 0;
   border-bottom: 1px solid var(--border); background: var(--page);
   height: 37px; flex-shrink: 0; padding-left: 14px;
 }
-#topbar h1 { font-size: 11.5px; font-weight: 600; color: var(--ink-2);
-  display: flex; align-items: center; margin-right: 14px;
-  white-space: nowrap; letter-spacing: 0.01em; }
+#topbar h1 { font-size: 11.5px; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; margin-right: 14px; white-space: nowrap; letter-spacing: 0.01em; }
 .tabs { display: flex; }
-.tab { background: none; border: none; border-bottom: 2px solid transparent;
-  padding: 0 11px; height: 37px; margin-bottom: -1px;
-  font-size: 11.5px; font-weight: 500; color: var(--ink-m);
-  cursor: pointer; transition: color .1s, border-color .1s; }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 0 11px; height: 37px; margin-bottom: -1px; font-size: 11.5px; font-weight: 500; color: var(--ink-m); cursor: pointer; transition: color .1s, border-color .1s; }
 .tab:hover { color: var(--ink-2); }
 .tab.active { color: var(--ink-1); border-bottom-color: var(--accent); font-weight: 600; }
-#themeBtn { margin-left: auto; margin-right: 10px; background: none;
-  border: 1px solid var(--border); border-radius: 3px;
-  padding: 0 8px; font-size: 10.5px; color: var(--ink-m); cursor: pointer; align-self: center; }
-#themeBtn:hover { color: var(--ink-2); border-color: var(--ink-m); }
-#wrap { flex: 1; overflow: auto; display: flex; align-items: flex-start;
-  justify-content: center; padding: 14px; background: var(--page); }
-canvas { display: block; background: var(--surface);
-  border: 1px solid var(--border); border-radius: 2px; }
-#tip { position: fixed; display: none; background: var(--surface);
-  border: 1px solid var(--border); padding: 4px 8px; font-size: 11px;
-  color: var(--ink-2); border-radius: 3px; pointer-events: none; z-index: 200;
-  line-height: 1.6; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+#themeBtn, #saveBtn { background: none; border: 1px solid var(--border); border-radius: 3px; padding: 0 8px; font-size: 10.5px; color: var(--ink-m); cursor: pointer; align-self: center; margin-right: 6px; }
+#themeBtn:hover, #saveBtn:hover { color: var(--ink-2); border-color: var(--ink-m); }
+#saveBtn { margin-left: auto; }
+#wrap { flex: 1; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 14px; background: var(--page); }
+canvas { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 2px; }
+#tip { position: fixed; display: none; background: var(--surface); border: 1px solid var(--border); padding: 4px 8px; font-size: 11px; color: var(--ink-2); border-radius: 3px; pointer-events: none; z-index: 200; line-height: 1.6; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 </style>
-
+</head>
+<body>
 <aside id="sidebar">
   <div class="cg">
     <div class="cl">Color scheme</div>
+    <div class="cr"><label><input type="radio" name="color" value="dir" checked> Direction (expand/shrink)</label></div>
+    <div class="cr"><label><input type="radio" name="color" value="speed"> Speed families</label></div>
     <div class="cr"><label><input type="radio" name="color" value="cat"> Categorical (4 hues)</label></div>
     <div class="cr"><label><input type="radio" name="color" value="mono"> Monochrome</label></div>
-    <div class="cr"><label><input type="radio" name="color" value="pub" checked> Publication (blue)</label></div>
+    <div class="cr"><label><input type="radio" name="color" value="pub"> Publication</label></div>
+  </div>
+  <div class="cg">
+    <div class="cl">Directions</div>
+    <div class="cr"><label><input type="checkbox" id="chkExpand" checked> Expand</label></div>
+    <div class="cr"><label><input type="checkbox" id="chkShrink" checked> Shrink</label></div>
   </div>
   <div class="cg">
     <div class="cl">Overlays</div>
@@ -116,6 +109,7 @@ canvas { display: block; background: var(--surface);
     <div class="cr"><label><input type="radio" name="mk" value="circle" checked> ● Circle</label></div>
     <div class="cr"><label><input type="radio" name="mk" value="diamond"> ◆ Diamond</label></div>
     <div class="cr"><label><input type="radio" name="mk" value="square"> ■ Square</label></div>
+    <div class="cr"><label><input type="radio" name="mk" value="cross"> ✕ Cross</label></div>
   </div>
   <div class="cg">
     <div class="cl">Marker size</div>
@@ -134,18 +128,18 @@ canvas { display: block; background: var(--surface);
     <div style="font-size:9px;color:var(--ink-m);margin-bottom:2px;margin-top:4px">Axis labels</div>
     <div class="rrow"><input type="range" id="sFL" min="7" max="22" step="1" value="14"><span class="rv" id="vFL">14</span></div>
     <div style="font-size:9px;color:var(--ink-m);margin-bottom:2px;margin-top:4px">Tick labels</div>
-    <div class="rrow"><input type="range" id="sFTk" min="6" max="20" step="1" value="14"><span class="rv" id="vFTk">14</span></div>
+    <div class="rrow"><input type="range" id="sFTk" min="6" max="20" step="1" value="13"><span class="rv" id="vFTk">13</span></div>
   </div>
 </aside>
 
 <div id="content">
   <div id="topbar">
-    <h1>Psychometric Curves — Study 2</h1>
+    <h1>Psychometric Curves — Study 2 (Speed)</h1>
     <div class="tabs">
       <button class="tab active" data-tab="ind">Individual panels</button>
-      <button class="tab" data-tab="grow">Combined — Grow</button>
-      <button class="tab" data-tab="shrink">Combined — Shrink</button>
+      <button class="tab" data-tab="comb">Combined view</button>
     </div>
+    <button id="saveBtn">Save PNG</button>
     <button id="themeBtn">Theme</button>
   </div>
   <div id="wrap"><canvas id="chart"></canvas></div>
@@ -153,442 +147,642 @@ canvas { display: block; background: var(--surface);
 <div id="tip"></div>
 
 <script>
-// ── DATA ──────────────────────────────────────────────────────────────────────
-// Group-level proportions (all 12 participants), bell curve fit: P(x) = pk·exp(−(x−pse)²/(2w²))
-// X axis: visual speed multiplier (%), veridical = 100%
-const XOBS = [25, 50, 75, 100, 200, 300, 400];
-const XMIN = 10, XMAX = 430;
+// ═══════════════════════════════════════════════════
+// DATA  (group-level fits, n=12, congruency column)
+// x = visual speed multiplier (%), veridical = 100
+// ps = physical speed
+// ═══════════════════════════════════════════════════
+const X_OBS = [25, 50, 75, 100, 200, 300, 400];
 
-const GROW = [
-  { ps: 10, dir: 'Grow',   pse: 146.2, w: 170.0, pk: 0.962, y: [0.775,0.825,0.825,0.925,0.975,0.575,0.35 ] },
-  { ps: 20, dir: 'Grow',   pse: 147.2, w: 159.3, pk: 0.971, y: [0.725,0.85, 0.8,  0.95, 0.95, 0.575,0.3  ] },
-  { ps: 30, dir: 'Grow',   pse: 157.7, w: 174.1, pk: 0.939, y: [0.667,0.8,  0.9,  0.85, 0.875,0.725,0.325] },
-  { ps: 40, dir: 'Grow',   pse: 147.1, w: 198.7, pk: 0.872, y: [0.7,  0.775,0.825,0.875,0.825,0.641,0.4  ] },
+const EXPAND = [
+  { ps: 10, pse: 152.6, w: 208.9, pk: 0.945,
+    y: [0.80, 0.85, 0.85, 0.90, 0.9667, 0.70, 0.4833],
+    bands: { 0.5: [25.0, 388.4], 0.7: [25.0, 314.6], 0.75: [25.0, 294.8] },
+    indPse: [262.2355, 102.2573, 98.4095, 135.3443, 178.2574, 190.3517, 110.1713, 79.2662, 184.0493, 371.4981, 201.9377, 132.1366] },
+  { ps: 20, pse: 141.9, w: 191.3, pk: 0.951,
+    y: [0.75, 0.90, 0.85, 0.9667, 0.9167, 0.6333, 0.4167],
+    bands: { 0.5: [25.0, 358.8], 0.7: [25.0, 291.7], 0.75: [25.0, 273.8] },
+    indPse: [259.2667, 80.0397, 109.7096, 131.2264, 163.0054, 190.3517, 138.1048, 79.0362, 254.4518, 204.5985, 108.2123, 80.359] },
+  { ps: 30, pse: 147.6, w: 188.8, pk: 0.954,
+    y: [0.7458, 0.85, 0.9333, 0.90, 0.8833, 0.7333, 0.3667],
+    bands: { 0.5: [25.0, 362.3], 0.7: [25.0, 296.2], 0.75: [25.0, 278.6] },
+    indPse: [298.8343, 105.5548, 150.2652, 142.7917, 175.5289, 190.3517, 119.3202, 54.6084, 190.3517, 150.2652, 34.3618, 117.1733] },
+  { ps: 40, pse: 128.2, w: 221.7, pk: 0.885,
+    y: [0.7667, 0.8333, 0.8667, 0.9167, 0.8167, 0.6441, 0.4333],
+    bands: { 0.5: [25.0, 365.0], 0.7: [25.0, 280.0], 0.75: [25.0, 255.7] },
+    indPse: [354.9564, 115.3407, 161.6024, 100.3246, 203.0725, 190.3517, 119.3202, 61.0138, 190.3517, 168.4914, 25.0, 68.1911] },
 ];
+
 const SHRINK = [
-  { ps: 10, dir: 'Shrink', pse: 128.3, w: 104.1, pk: 0.908, y: [0.5,  0.725,0.775,0.925,0.675,0.25, 0.125] },
-  { ps: 20, dir: 'Shrink', pse: 120.4, w: 105.9, pk: 0.933, y: [0.6,  0.75, 0.85, 0.95, 0.675,0.225,0.125] },
-  { ps: 30, dir: 'Shrink', pse: 129.3, w:  96.8, pk: 0.964, y: [0.525,0.675,0.85, 0.925,0.725,0.2,  0.125] },
-  { ps: 40, dir: 'Shrink', pse: 117.8, w:  95.5, pk: 0.982, y: [0.575,0.8,  0.9,  0.95, 0.675,0.15, 0.125] },
+  { ps: 10, pse: 110.2, w: 132.4, pk: 0.871,
+    y: [0.65, 0.80, 0.85, 0.9333, 0.6333, 0.30, 0.1833],
+    bands: { 0.5: [25.0, 249.6], 0.7: [25.0, 197.6], 0.75: [37.9, 182.5] },
+    indPse: [179.8603, 159.9436, 161.6893, 88.2528, 119.2413, 190.3517, 90.2649, 51.0908, 61.0138, 108.2123, 97.4499, 62.1905] },
+  { ps: 20, pse: 103.0, w: 126.9, pk: 0.893,
+    y: [0.7167, 0.8167, 0.8833, 0.9167, 0.65, 0.2333, 0.1667],
+    bands: { 0.5: [25.0, 239.6], 0.7: [25.0, 191.5], 0.75: [28.1, 177.9] },
+    indPse: [158.2123, 155.3452, 157.3728, 61.0138, 118.524, 190.3517, 68.1911, 51.0908, 68.1911, 99.7875, 46.3332, 56.6075] },
+  { ps: 30, pse: 120.7, w: 123.6, pk: 0.925,
+    y: [0.65, 0.7667, 0.90, 0.95, 0.7167, 0.30, 0.1833],
+    bands: { 0.5: [25.0, 257.7], 0.7: [28.4, 212.9], 0.75: [40.6, 200.7] },
+    indPse: [177.4226, 150.1002, 163.3995, 88.2852, 88.5047, 190.3517, 101.7756, 58.9504, 92.4983, 104.8589, 161.6024, 62.8071] },
+  { ps: 40, pse: 109.8, w: 117.5, pk: 0.936,
+    y: [0.6833, 0.85, 0.8983, 0.95, 0.6833, 0.2167, 0.1833],
+    bands: { 0.5: [25.0, 241.3], 0.7: [25.0, 199.3], 0.75: [31.5, 188.0] },
+    indPse: [152.3962, 147.1716, 141.4502, 69.2355, 113.8301, 190.3517, 90.2649, 51.0908, 102.6054, 92.3807, 120.3437, 71.7645] },
 ];
-
-// Interleaved for 2-col individual layout: [G10, S10, G20, S20, G30, S30, G40, S40]
-const ALL_PANELS = [GROW[0],SHRINK[0],GROW[1],SHRINK[1],GROW[2],SHRINK[2],GROW[3],SHRINK[3]];
 
 function bell(x, pse, w, pk) {
   return pk * Math.exp(-Math.pow(x - pse, 2) / (2 * w * w));
 }
 
-[...GROW, ...SHRINK].forEach(c => {
+// Pre-compute fine curves (300 pts, x: 25→400) + individual-fit mean PSE
+const N_FINE = 300;
+[...EXPAND, ...SHRINK].forEach(c => {
   c.xf = []; c.yf = [];
-  for (let i = 0; i < 200; i++) {
-    const x = XMIN + (XMAX - XMIN) * i / 199;
+  for (let i = 0; i < N_FINE; i++) {
+    const x = 25 + 375 * i / (N_FINE - 1);
     c.xf.push(x);
     c.yf.push(bell(x, c.pse, c.w, c.pk));
   }
+  c.pseMean = c.indPse.reduce((a, b) => a + b, 0) / c.indPse.length;
 });
 
-// ── COLOR SCHEMES ─────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════
+// COLOR SCHEMES
+// expand = blue family, shrink = orange family
+// ═══════════════════════════════════════════════════
+const EXPAND_COL = { l: '#2a78d6', d: '#3987e5' };
+const SHRK_COL = { l: '#eb6834', d: '#d95926' };
+
+// Shade families (ps=10→lightest → ps=40→darkest)
+const EXPAND_SH_L = ['#86b6ef','#5598e7','#2a78d6','#1c5cab'];
+const EXPAND_SH_D = ['#6da7ec','#3987e5','#2a78d6','#1a4e8a'];
+const SHRK_SH_L = ['#f5b08a','#f08042','#eb6834','#c04818'];
+const SHRK_SH_D = ['#f08042','#d95926','#b04010','#8a2800'];
+
 const CAT_L = ['#2a78d6','#eb6834','#1baf7a','#eda100'];
 const CAT_D = ['#3987e5','#d95926','#199e70','#c98500'];
-const MONO_L = ['#1a1a18','#3a3a38','#5a5a58','#7a7a78'];
-const MONO_D = ['#f5f5f4','#c3c2b7','#a0a09c','#808080'];
-const DASHES = [[], [7,3], [2,3], [7,3,2,3]];
+
+// Dash patterns indexed by speed (0=ps10 … 3=ps40)
+const SPEED_DASHES = [[], [8,4], [2,3], [7,3,2,3]];
 
 function isDark() {
   const t = document.documentElement.dataset.theme;
-  if (t === 'dark') return true; if (t === 'light') return false;
+  if (t === 'dark') return true;
+  if (t === 'light') return false;
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
-function getColors() {
-  const d = isDark(), sc = S.color;
-  if (sc === 'cat')  return d ? CAT_D : CAT_L;
-  if (sc === 'mono') return d ? MONO_D : MONO_L;
-  return Array(4).fill(d ? '#3987e5' : '#2a78d6');
-}
-function getDash(i) { return S.color === 'mono' ? DASHES[i] : []; }
 
-// ── STATE ─────────────────────────────────────────────────────────────────────
+function getSeriesStyle(dir, si) {
+  const d = isDark(), sc = S.color;
+  if (sc === 'dir') {
+    const col = dir === 'expand' ? (d ? EXPAND_COL.d : EXPAND_COL.l) : (d ? SHRK_COL.d : SHRK_COL.l);
+    return { col, dash: [] };
+  }
+  if (sc === 'speed') {
+    const col = dir === 'expand' ? (d ? EXPAND_SH_D : EXPAND_SH_L)[si] : (d ? SHRK_SH_D : SHRK_SH_L)[si];
+    return { col, dash: [] };
+  }
+  if (sc === 'cat') {
+    return { col: (d ? CAT_D : CAT_L)[si], dash: [] };
+  }
+  if (sc === 'mono') {
+    return { col: d ? '#f5f5f4' : '#0d0d0b', dash: [] };
+  }
+  // pub
+  return { col: d ? '#3987e5' : '#2a78d6', dash: [] };
+}
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
 const S = {
-  tab: 'ind', color: 'pub', pts: true, pse: true, thr: false, band: true, verid: false,
+  tab: 'ind', color: 'dir',
+  expand: true, shrink: true,
+  pts: true, pse: true, thr: false, band: true, verid: false,
   thresh: 0.50, lw: 2.5, mk: 'circle', ms: 4, grid: 'major',
-  fontTitle: 16, fontLabel: 14, fontTick: 14,
+  fontTitle: 16, fontLabel: 14, fontTick: 13,
 };
 
 let hits = [];
 
-// ── CANVAS ────────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════
+// CANVAS SETUP (HiDPI)
+// ═══════════════════════════════════════════════════
 const C = document.getElementById('chart');
 let ctx, dpr;
 
 function initCanvas(cssW, cssH) {
   dpr = window.devicePixelRatio || 1;
-  C.width = cssW * dpr; C.height = cssH * dpr;
+  C.width  = cssW * dpr; C.height = cssH * dpr;
   C.style.width = cssW + 'px'; C.style.height = cssH + 'px';
-  ctx = C.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx = C.getContext('2d');
+  ctx.scale(dpr, dpr);
 }
 
-// ── HELPERS ───────────────────────────────────────────────────────────────────
+// X-axis display range: 15–420 gives ~2% margins around 25–400
+const XD_MIN = 15, XD_MAX = 420;
+
+// ═══════════════════════════════════════════════════
+// DRAW HELPERS
+// ═══════════════════════════════════════════════════
 function marker(cx, cy, style, r, fill, ring) {
+  if (style === 'cross') {
+    ctx.save(); ctx.strokeStyle = fill; ctx.lineWidth = Math.max(1, r * 0.4); ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r);
+    ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r);
+    ctx.stroke(); ctx.restore(); return;
+  }
   ctx.save(); ctx.fillStyle = fill; ctx.strokeStyle = ring; ctx.lineWidth = 1.5;
   ctx.beginPath();
   if (style === 'circle') ctx.arc(cx, cy, r, 0, Math.PI * 2);
   else if (style === 'diamond') {
     const h = r * 1.35;
-    ctx.moveTo(cx, cy-h); ctx.lineTo(cx+r, cy); ctx.lineTo(cx, cy+h); ctx.lineTo(cx-r, cy); ctx.closePath();
-  } else if (style === 'square') ctx.rect(cx-r, cy-r, r*2, r*2);
+    ctx.moveTo(cx, cy - h); ctx.lineTo(cx + r, cy);
+    ctx.lineTo(cx, cy + h); ctx.lineTo(cx - r, cy); ctx.closePath();
+  } else ctx.rect(cx - r, cy - r, r * 2, r * 2);
   ctx.fill(); ctx.stroke(); ctx.restore();
 }
 
 function panelCoords(px, py, pw, ph, padT, padR, padB, padL) {
-  const l = px+padL, r = px+pw-padR, t = py+padT, b = py+ph-padB;
+  const l = px + padL, r = px + pw - padR;
+  const t = py + padT, b = py + ph - padB;
   return {
-    l, r, t, b, w: r-l, h: b-t,
-    mX: x  => l + (x - XMIN) / (XMAX - XMIN) * (r - l),
+    l, r, t, b, w: r - l, h: b - t,
+    mX: x  => l + (x - XD_MIN) / (XD_MAX - XD_MIN) * (r - l),
     mY: yv => b - yv * (b - t),
   };
 }
 
-function drawPanelGrid(p, gridColor) {
+function drawGrid(p, gridC) {
   if (S.grid === 'none') return;
-  ctx.save(); ctx.strokeStyle = gridColor; ctx.lineWidth = 0.5; ctx.setLineDash([]);
+  ctx.save(); ctx.strokeStyle = gridC; ctx.lineWidth = 0.5; ctx.setLineDash([]);
   [0, .25, .5, .75, 1].forEach(yv => {
     ctx.beginPath(); ctx.moveTo(p.l, p.mY(yv)); ctx.lineTo(p.r, p.mY(yv)); ctx.stroke();
   });
   if (S.grid === 'full') {
-    [50,100,200,300,400].forEach(x => {
+    [25, 50, 75, 100, 200, 300, 400].forEach(x => {
       ctx.beginPath(); ctx.moveTo(p.mX(x), p.t); ctx.lineTo(p.mX(x), p.b); ctx.stroke();
     });
   }
   ctx.restore();
 }
 
-function drawAxesTicks(p, axColor, textColor, showY) {
+function drawTicks(p, axC, ink1, showY) {
   const fs = S.fontTick;
-  ctx.save(); ctx.strokeStyle = axColor; ctx.lineWidth = 1; ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(p.l,p.b); ctx.lineTo(p.r,p.b); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(p.l,p.t); ctx.lineTo(p.l,p.b); ctx.stroke();
-  ctx.fillStyle = textColor; ctx.font = `${fs}px system-ui, sans-serif`; ctx.textAlign = 'center';
-  [50,100,200,300,400].forEach(x => {
+  ctx.save(); ctx.strokeStyle = axC; ctx.lineWidth = 1; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(p.l, p.b); ctx.lineTo(p.r, p.b); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.l, p.t); ctx.lineTo(p.l, p.b); ctx.stroke();
+  ctx.fillStyle = ink1; ctx.font = `${fs}px system-ui, sans-serif`; ctx.textAlign = 'center';
+  [25, 100, 200, 300, 400].forEach(x => {
     const tx = p.mX(x);
-    ctx.beginPath(); ctx.moveTo(tx,p.b); ctx.lineTo(tx,p.b+3); ctx.stroke();
-    ctx.fillText(x, tx, p.b+fs+1);
+    ctx.beginPath(); ctx.moveTo(tx, p.b); ctx.lineTo(tx, p.b + 3); ctx.stroke();
+    ctx.fillText(x + '%', tx, p.b + fs + 1);
   });
   if (showY !== false) {
     ctx.textAlign = 'right';
     [0, .25, .5, .75, 1].forEach(yv => {
       const ty = p.mY(yv);
-      ctx.beginPath(); ctx.moveTo(p.l-3,ty); ctx.lineTo(p.l,ty); ctx.stroke();
-      ctx.fillText(yv.toFixed(2), p.l-5, ty+fs*0.35);
+      ctx.beginPath(); ctx.moveTo(p.l - 3, ty); ctx.lineTo(p.l, ty); ctx.stroke();
+      ctx.fillText(yv.toFixed(2), p.l - 5, ty + fs * 0.35);
     });
   }
   ctx.restore();
 }
 
-// ── PANEL RENDERER ────────────────────────────────────────────────────────────
-function drawPanel(c, colorIdx, px, py, pw, ph, colors, showY) {
+// ═══════════════════════════════════════════════════
+// INDIVIDUAL PANEL RENDERER
+// ═══════════════════════════════════════════════════
+function drawPanel(si, px, py, pw, ph, showY) {
   const dark = isDark();
-  const surf  = dark ? '#1a1a19' : '#ffffff';
-  const ink1  = dark ? '#f5f5f4' : '#0d0d0b';
-  const inkM  = '#898781';
+  const surf = dark ? '#1a1a19' : '#ffffff';
+  const ink1 = dark ? '#f5f5f4' : '#0d0d0b';
+  const inkM = '#898781';
   const gridC = dark ? '#2c2c2a' : '#ddddd8';
   const axC   = dark ? '#383835' : '#c0bfba';
-  const col   = colors[colorIdx];
-  const dash  = getDash(colorIdx);
 
-  const PAD = { t: 40, r: 10, b: 26, l: showY ? 40 : 8 };
+  const PAD = { t: 48, r: 12, b: 20, l: showY ? 38 : 9 };
   const p = panelCoords(px, py, pw, ph, PAD.t, PAD.r, PAD.b, PAD.l);
 
-  ctx.fillStyle = surf; ctx.fillRect(px, py, pw, ph);
-  ctx.save(); ctx.beginPath(); ctx.rect(p.l, p.t, p.w, p.h); ctx.clip();
+  ctx.fillStyle = surf;
+  ctx.fillRect(px, py, pw, ph);
 
-  drawPanelGrid(p, gridC);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(p.l, p.t, p.w, p.h); ctx.clip();
+  drawGrid(p, gridC);
 
   if (S.thr) {
     ctx.strokeStyle = inkM; ctx.lineWidth = 0.75; ctx.setLineDash([4,3]);
     ctx.beginPath(); ctx.moveTo(p.l, p.mY(S.thresh)); ctx.lineTo(p.r, p.mY(S.thresh)); ctx.stroke();
     ctx.setLineDash([]);
   }
-
   if (S.verid) {
-    const vx = p.mX(100);
     ctx.strokeStyle = inkM; ctx.lineWidth = 0.75; ctx.setLineDash([3,2]);
-    ctx.beginPath(); ctx.moveTo(vx, p.t); ctx.lineTo(vx, p.b); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.mX(100), p.t); ctx.lineTo(p.mX(100), p.b); ctx.stroke();
     ctx.setLineDash([]);
   }
 
+  const dirs = [];
+  if (S.expand) dirs.push({ c: EXPAND[si], dir: 'expand' });
+  if (S.shrink) dirs.push({ c: SHRINK[si], dir: 'shrink' });
+
+  // Acceptance bands
   if (S.band) {
-    const above = c.xf.filter((x,i) => c.yf[i] >= S.thresh);
-    if (above.length) {
-      const bL = p.mX(Math.min(...above)), bR = p.mX(Math.max(...above));
-      ctx.fillStyle = col + '28'; ctx.fillRect(bL, p.t, bR-bL, p.h);
-    }
+    dirs.forEach(({ c, dir }) => {
+      const st = getSeriesStyle(dir, si);
+      const band = c.bands[S.thresh];
+      if (!band) return;
+      const bL = Math.max(p.l, p.mX(band[0]));
+      const bR = Math.min(p.r, p.mX(band[1]));
+      if (bR > bL) { ctx.fillStyle = st.col + '28'; ctx.fillRect(bL, p.t, bR - bL, p.h); }
+    });
   }
 
-  ctx.strokeStyle = col; ctx.lineWidth = S.lw; ctx.setLineDash(dash);
-  ctx.beginPath();
-  c.xf.forEach((x,i) => { const cx=p.mX(x),cy=p.mY(c.yf[i]); i===0?ctx.moveTo(cx,cy):ctx.lineTo(cx,cy); });
-  ctx.stroke(); ctx.setLineDash([]);
+  // Curves
+  dirs.forEach(({ c, dir }) => {
+    const st = getSeriesStyle(dir, si);
+    ctx.strokeStyle = st.col; ctx.lineWidth = S.lw; ctx.setLineDash(st.dash);
+    ctx.beginPath();
+    c.xf.forEach((x, i) => {
+      const cx2 = p.mX(x), cy2 = p.mY(c.yf[i]);
+      i === 0 ? ctx.moveTo(cx2, cy2) : ctx.lineTo(cx2, cy2);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  });
 
+  // PSE lines
   if (S.pse) {
-    ctx.strokeStyle = col; ctx.lineWidth = 0.85; ctx.globalAlpha = 0.65;
-    ctx.beginPath(); ctx.moveTo(p.mX(c.pse),p.t); ctx.lineTo(p.mX(c.pse),p.b); ctx.stroke();
-    ctx.globalAlpha = 1;
+    dirs.forEach(({ c, dir }) => {
+      const st = getSeriesStyle(dir, si);
+      ctx.strokeStyle = st.col; ctx.lineWidth = 0.85; ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.moveTo(p.mX(c.pseMean), p.t); ctx.lineTo(p.mX(c.pseMean), p.b); ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
   }
 
+  // Data points
   if (S.pts) {
-    XOBS.forEach((x,i) => {
-      const cx=p.mX(x), cy=p.mY(c.y[i]);
-      marker(cx, cy, S.mk, S.ms, col, surf);
-      hits.push({ canvX:cx, canvY:cy, info:`${c.dir} · ps=${c.ps}mm · vs=${x}% → P=${c.y[i].toFixed(3)}` });
+    dirs.forEach(({ c, dir }) => {
+      const st = getSeriesStyle(dir, si);
+      X_OBS.forEach((x, i) => {
+        const cx2 = p.mX(x), cy2 = p.mY(c.y[i]);
+        marker(cx2, cy2, S.mk, S.ms, st.col, surf);
+        hits.push({ canvX: cx2, canvY: cy2,
+          info: `${dir} · ps=${c.ps} · vs=${x}% → P=${c.y[i].toFixed(3)}` });
+      });
     });
   }
 
   ctx.restore();
-  drawAxesTicks(p, axC, ink1, showY);
+  drawTicks(p, axC, ink1, showY);
 
+  // Panel title
   ctx.fillStyle = ink1; ctx.font = `bold ${S.fontTitle}px system-ui, sans-serif`;
   ctx.textAlign = 'left';
-  ctx.fillText(`Physical Speed: ${c.ps} mm`, p.l + 3, py + 13);
+  ctx.fillText(`Physical Speed: ${EXPAND[si].ps} m/s`, p.l + 3, py + S.fontTitle + 2);
 
+  // PSE labels above PSE lines
   if (S.pse) {
-    const psX = p.mX(c.pse);
-    if (psX >= p.l && psX <= p.r) {
-      ctx.fillStyle = ink1; ctx.font = `${S.fontTick}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`PSE = ${c.pse.toFixed(1)} %`, psX, p.t - 3);
-    }
+    dirs.forEach(({ c, dir }) => {
+      const st = getSeriesStyle(dir, si);
+      const psX = p.mX(c.pseMean);
+      const labelY = p.t - 5;
+      const lbl = (dir === 'expand' ? 'E' : 'S') + ': ' + c.pseMean.toFixed(0) + '%';
+      ctx.fillStyle = st.col;
+      ctx.font = `${S.fontTick}px system-ui, sans-serif`;
+      const align = dir === 'shrink' ? 'right' : 'left';
+      if (psX >= p.l && psX <= p.r) {
+        ctx.textAlign = align;
+        ctx.fillText(lbl, psX, labelY);
+      } else if (psX > p.r) {
+        ctx.textAlign = 'right';
+        ctx.fillText(lbl + ' →', p.r, labelY);
+      } else {
+        ctx.textAlign = 'left';
+        ctx.fillText('← ' + lbl, p.l, labelY);
+      }
+    });
   }
 }
 
-// ── INDIVIDUAL VIEW ───────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════
+// INDIVIDUAL VIEW RENDERER  (2 × 2 grid)
+// ═══════════════════════════════════════════════════
 function drawIndividual() {
-  const cols = 2, rows = 4;
-  const CW = 310, CH = 190;
-  const GAP = 12, OUTER = 10;
-  const HEADER = 28, YLABEL_W = 30, XLABEL_H = 22;
-  const W = YLABEL_W + OUTER + CW*cols + GAP*(cols-1) + OUTER;
-  const H = HEADER + OUTER + CH*rows + GAP*(rows-1) + OUTER + XLABEL_H;
-
+  const CW = 318, CH = 242;
+  const GAP = 8, OUTER = 6, HEADER = 16, YLABEL_W = 20, XLABEL_H = 16;
+  const W = YLABEL_W + OUTER + CW * 2 + GAP + OUTER;
+  const H = HEADER + OUTER + CH * 2 + GAP + OUTER + XLABEL_H;
   initCanvas(W, H); hits = [];
 
   const dark = isDark();
+  const surf = dark ? '#111114' : '#ffffff';
   const ink1 = dark ? '#f5f5f4' : '#0d0d0b';
-  ctx.fillStyle = dark ? '#111114' : '#ffffff'; ctx.fillRect(0, 0, W, H);
-
-  const colors = getColors();
-  const panelsTop = HEADER + OUTER, panelsLeft = YLABEL_W + OUTER;
-
-  // Column headers
-  ctx.fillStyle = ink1; ctx.font = `bold ${S.fontTitle}px system-ui, sans-serif`; ctx.textAlign = 'center';
-  ctx.fillText('Grow',   panelsLeft + CW/2,                   HEADER/2 + S.fontTitle*0.35);
-  ctx.fillText('Shrink', panelsLeft + CW + GAP + CW/2,        HEADER/2 + S.fontTitle*0.35);
-
-  ALL_PANELS.forEach((c, idx) => {
-    const col = idx % cols, row = Math.floor(idx / cols);
-    const px = panelsLeft + col*(CW+GAP), py = panelsTop + row*(CH+GAP);
-    // same color per physical speed (row)
-    drawPanel(c, row, px, py, CW, CH, colors, col === 0);
-  });
-
-  // Y-axis label
-  const panelsH = CH*rows + GAP*(rows-1);
-  ctx.save();
-  ctx.translate(YLABEL_W/2, panelsTop + panelsH/2); ctx.rotate(-Math.PI/2);
-  ctx.fillStyle = ink1; ctx.font = `${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign = 'center';
-  ctx.fillText('P(congruent)', 0, 0); ctx.restore();
-
-  // X-axis label
-  const panelsW = CW*cols + GAP*(cols-1);
-  ctx.fillStyle = ink1; ctx.font = `${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign = 'center';
-  ctx.fillText('Visual speed multiplier (%)', panelsLeft + panelsW/2, H - 5);
-
-  if (S.band) {
-    const col0 = getColors()[0];
-    const txt = `P ≥ ${S.thresh}`;
-    ctx.font = `${S.fontTick}px system-ui, sans-serif`;
-    const txtW = ctx.measureText(txt).width;
-    const lx = W - OUTER, ly = H - 5;
-    ctx.fillStyle = col0 + '28'; ctx.fillRect(lx-txtW-14, ly-S.fontTick+2, 12, S.fontTick-1);
-    ctx.fillStyle = ink1; ctx.textAlign = 'right'; ctx.fillText(txt, lx, ly);
-  }
-}
-
-// ── COMBINED VIEW ─────────────────────────────────────────────────────────────
-function drawCombined(curves, dirLabel) {
-  const W = 740, H = 470;
-  initCanvas(W, H); hits = [];
-
-  const dark = isDark();
-  const surf  = dark ? '#1a1a19' : '#ffffff';
-  const ink1  = dark ? '#f5f5f4' : '#0d0d0b';
-  const inkM  = '#898781';
-  const gridC = dark ? '#2c2c2a' : '#ddddd8';
-  const axC   = dark ? '#383835' : '#c0bfba';
-  const colors = getColors();
-
   ctx.fillStyle = surf; ctx.fillRect(0, 0, W, H);
 
-  const PAD = { t: 24, r: 160, b: 52, l: 54 };
-  const l=PAD.l, r=W-PAD.r, t=PAD.t, b=H-PAD.b;
-  const pw=r-l, ph=b-t;
-  const mX = x  => l + (x - XMIN) / (XMAX - XMIN) * pw;
+  const pTop  = HEADER + OUTER;
+  const pLeft = YLABEL_W + OUTER;
+
+  EXPAND.forEach((_, si) => {
+    const col = si % 2, row = Math.floor(si / 2);
+    drawPanel(si, pLeft + col * (CW + GAP), pTop + row * (CH + GAP), CW, CH, col === 0);
+  });
+
+  // Y axis label
+  ctx.save();
+  ctx.translate(YLABEL_W - 4, pTop + (CH * 2 + GAP) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = ink1; ctx.font = `${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText('P(congruent)', 0, 0);
+  ctx.restore();
+
+  // X axis label
+  ctx.fillStyle = ink1; ctx.font = `${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText('Visual speed multiplier (%)', pLeft + (CW * 2 + GAP) / 2, H - 4);
+
+  // Bottom-right one-row legend: Expand / Shrink
+  if (S.expand || S.shrink) {
+    const rightEdge = pLeft + CW * 2 + GAP;
+    const ly = H - 4;
+    ctx.font = `${S.fontTick}px system-ui, sans-serif`;
+    const entries = [];
+    if (S.shrink) entries.push({ dir: 'shrink', label: 'Shrink' });
+    if (S.expand) entries.push({ dir: 'expand', label: 'Expand' });
+    let cursor = rightEdge;
+    entries.forEach(({ dir, label }) => {
+      const st = getSeriesStyle(dir, 0);
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = ink1; ctx.textAlign = 'right';
+      ctx.fillText(label, cursor, ly);
+      cursor -= tw + 4;
+      ctx.strokeStyle = st.col; ctx.lineWidth = S.lw; ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(cursor - 18, ly - S.fontTick * 0.4);
+      ctx.lineTo(cursor, ly - S.fontTick * 0.4);
+      ctx.stroke();
+      cursor -= 18 + 14;
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// COMBINED VIEW RENDERER
+// ═══════════════════════════════════════════════════
+function drawCombined() {
+  const W = 920, H = 500;
+  initCanvas(W, H); hits = [];
+
+  const dark = isDark();
+  const surf = dark ? '#1a1a19' : '#ffffff';
+  const ink1 = dark ? '#f5f5f4' : '#0d0d0b';
+  const inkM = '#898781';
+  const gridC = dark ? '#2c2c2a' : '#ddddd8';
+  const axC   = dark ? '#383835' : '#c0bfba';
+  ctx.fillStyle = surf; ctx.fillRect(0, 0, W, H);
+
+  const PAD = { t: 28, r: 170, b: 55, l: 56 };
+  const l = PAD.l, r = W - PAD.r, t = PAD.t, b = H - PAD.b;
+  const pw = r - l, ph = b - t;
+  const mX = x  => l + (x - XD_MIN) / (XD_MAX - XD_MIN) * pw;
   const mY = yv => b - yv * ph;
 
-  ctx.save(); ctx.beginPath(); ctx.rect(l,t,pw,ph); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
 
+  // Grid
   if (S.grid !== 'none') {
     ctx.strokeStyle = gridC; ctx.lineWidth = 0.5; ctx.setLineDash([]);
-    const yG = S.grid==='full' ? [0,.25,.5,.75,1] : [0,.5,1];
-    yG.forEach(yv => { ctx.beginPath(); ctx.moveTo(l,mY(yv)); ctx.lineTo(r,mY(yv)); ctx.stroke(); });
-    if (S.grid==='full') {
-      [50,100,200,300,400].forEach(x => { ctx.beginPath(); ctx.moveTo(mX(x),t); ctx.lineTo(mX(x),b); ctx.stroke(); });
+    (S.grid === 'full' ? [0,.25,.5,.75,1] : [0,.5,1]).forEach(yv => {
+      ctx.beginPath(); ctx.moveTo(l, mY(yv)); ctx.lineTo(r, mY(yv)); ctx.stroke();
+    });
+    if (S.grid === 'full') {
+      [25,50,75,100,200,300,400].forEach(x => {
+        ctx.beginPath(); ctx.moveTo(mX(x),t); ctx.lineTo(mX(x),b); ctx.stroke();
+      });
     }
   }
 
   if (S.thr) {
-    const ty=mY(S.thresh); ctx.strokeStyle=inkM; ctx.lineWidth=0.8; ctx.setLineDash([5,4]);
-    ctx.beginPath(); ctx.moveTo(l,ty); ctx.lineTo(r,ty); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle=ink1; ctx.font=`${S.fontTick}px system-ui, sans-serif`; ctx.textAlign='left';
-    ctx.fillText(`P = ${S.thresh}`, l+4, ty-4);
+    ctx.strokeStyle = inkM; ctx.lineWidth = 0.8; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(l, mY(S.thresh)); ctx.lineTo(r, mY(S.thresh)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = ink1; ctx.font = `${S.fontTick}px system-ui, sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText(`P = ${S.thresh}`, l + 4, mY(S.thresh) - 4);
   }
-
   if (S.verid) {
-    const vx=mX(100); ctx.strokeStyle=inkM; ctx.lineWidth=0.8; ctx.setLineDash([4,3]);
-    ctx.beginPath(); ctx.moveTo(vx,t); ctx.lineTo(vx,b); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle=inkM; ctx.font=`${S.fontTick}px system-ui, sans-serif`; ctx.textAlign='center';
-    ctx.fillText('100%', vx, t-4);
+    ctx.strokeStyle = inkM; ctx.lineWidth = 0.75; ctx.setLineDash([3,2]);
+    ctx.beginPath(); ctx.moveTo(mX(100), t); ctx.lineTo(mX(100), b); ctx.stroke();
+    ctx.setLineDash([]);
   }
 
+  const allSeries = [];
+  if (S.expand) EXPAND.forEach((c,si) => allSeries.push({c, dir:'expand', si}));
+  if (S.shrink) SHRINK.forEach((c,si) => allSeries.push({c, dir:'shrink', si}));
+
+  // Acceptance bands
   if (S.band) {
-    curves.forEach((c,i) => {
-      const above = c.xf.filter((x,j) => c.yf[j] >= S.thresh);
-      if (above.length) {
-        ctx.fillStyle = colors[i]+'22';
-        ctx.fillRect(mX(Math.min(...above)), t, mX(Math.max(...above))-mX(Math.min(...above)), ph);
-      }
+    allSeries.forEach(({c, dir, si}) => {
+      const st = getSeriesStyle(dir, si);
+      const band = c.bands[S.thresh];
+      if (!band) return;
+      const bL = Math.max(l, mX(band[0])), bR = Math.min(r, mX(band[1]));
+      if (bR > bL) { ctx.fillStyle = st.col + '18'; ctx.fillRect(bL, t, bR - bL, ph); }
     });
   }
 
-  curves.forEach((c,i) => {
-    ctx.strokeStyle=colors[i]; ctx.lineWidth=S.lw; ctx.setLineDash(getDash(i));
+  // Curves
+  allSeries.forEach(({c, dir, si}) => {
+    const st = getSeriesStyle(dir, si);
+    ctx.strokeStyle = st.col; ctx.lineWidth = S.lw; ctx.setLineDash(st.dash);
     ctx.beginPath();
-    c.xf.forEach((x,j) => { const cx=mX(x),cy=mY(c.yf[j]); j===0?ctx.moveTo(cx,cy):ctx.lineTo(cx,cy); });
+    c.xf.forEach((x, i) => {
+      const cx2 = mX(x), cy2 = mY(c.yf[i]);
+      i === 0 ? ctx.moveTo(cx2, cy2) : ctx.lineTo(cx2, cy2);
+    });
     ctx.stroke(); ctx.setLineDash([]);
   });
 
+  // PSE lines
   if (S.pse) {
-    curves.forEach((c,i) => {
-      ctx.strokeStyle=colors[i]; ctx.lineWidth=0.85; ctx.globalAlpha=0.6; ctx.setLineDash([3,2]);
-      ctx.beginPath(); ctx.moveTo(mX(c.pse),t); ctx.lineTo(mX(c.pse),b); ctx.stroke();
-      ctx.setLineDash([]); ctx.globalAlpha=1;
+    allSeries.forEach(({c, dir, si}) => {
+      const st = getSeriesStyle(dir, si);
+      ctx.strokeStyle = st.col; ctx.lineWidth = 0.85; ctx.globalAlpha = 0.6; ctx.setLineDash([3,2]);
+      ctx.beginPath(); ctx.moveTo(mX(c.pseMean), t); ctx.lineTo(mX(c.pseMean), b); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
     });
   }
 
+  // Data points
   if (S.pts) {
-    curves.forEach((c,i) => {
-      XOBS.forEach((x,j) => {
-        const cx=mX(x), cy=mY(c.y[j]);
-        marker(cx, cy, S.mk, S.ms, colors[i], surf);
-        hits.push({ canvX:cx, canvY:cy, info:`${c.dir} · ps=${c.ps}mm · vs=${x}% → P=${c.y[j].toFixed(3)}` });
+    allSeries.forEach(({c, dir, si}) => {
+      const st = getSeriesStyle(dir, si);
+      X_OBS.forEach((x, i) => {
+        const cx2 = mX(x), cy2 = mY(c.y[i]);
+        marker(cx2, cy2, S.mk, S.ms, st.col, surf);
+        hits.push({ canvX: cx2, canvY: cy2,
+          info: `${dir} · ps=${c.ps} · vs=${x}% → P=${c.y[i].toFixed(3)}` });
       });
     });
   }
 
   ctx.restore();
 
-  ctx.strokeStyle=axC; ctx.lineWidth=1; ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(l,b); ctx.lineTo(r,b); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(l,t); ctx.lineTo(l,b); ctx.stroke();
+  // Axes
+  ctx.strokeStyle = axC; ctx.lineWidth = 1; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.stroke();
 
-  ctx.fillStyle=ink1; ctx.font=`${S.fontTick}px system-ui, sans-serif`; ctx.textAlign='center';
-  [25,50,100,150,200,300,400].forEach(x => {
-    const tx=mX(x);
-    if (tx < l-2 || tx > r+2) return;
-    ctx.beginPath(); ctx.moveTo(tx,b); ctx.lineTo(tx,b+4); ctx.stroke();
-    ctx.fillText(x, tx, b+S.fontTick+4);
-  });
-  ctx.textAlign='right';
-  [0,.25,.5,.75,1].forEach(yv => {
-    const ty=mY(yv);
-    ctx.beginPath(); ctx.moveTo(l-4,ty); ctx.lineTo(l,ty); ctx.stroke();
-    ctx.fillText(yv.toFixed(2), l-6, ty+S.fontTick*0.35);
+  // X ticks
+  ctx.fillStyle = ink1; ctx.font = `${S.fontTick}px system-ui, sans-serif`; ctx.textAlign = 'center';
+  [25, 100, 200, 300, 400].forEach(x => {
+    const tx = mX(x);
+    ctx.beginPath(); ctx.moveTo(tx, b); ctx.lineTo(tx, b + 4); ctx.stroke();
+    ctx.fillText(x + '%', tx, b + S.fontTick + 4);
   });
 
-  ctx.fillStyle=ink1; ctx.font=`${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign='center';
-  ctx.fillText('Visual speed multiplier (%)', l+pw/2, H-10);
-  ctx.save(); ctx.translate(13, t+ph/2); ctx.rotate(-Math.PI/2);
+  // Y ticks
+  ctx.textAlign = 'right';
+  [0, .25, .5, .75, 1].forEach(yv => {
+    const ty = mY(yv);
+    ctx.beginPath(); ctx.moveTo(l - 4, ty); ctx.lineTo(l, ty); ctx.stroke();
+    ctx.fillText(yv.toFixed(2), l - 6, ty + S.fontTick * 0.35);
+  });
+
+  // Axis labels
+  ctx.fillStyle = ink1; ctx.font = `${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText('Visual speed multiplier (%)', l + pw / 2, H - 10);
+  ctx.save(); ctx.translate(14, t + ph / 2); ctx.rotate(-Math.PI / 2);
   ctx.fillText('P(congruent)', 0, 0); ctx.restore();
 
-  const LX=r+16; let LY=t+16;
-  curves.forEach((c,i) => {
-    const lc=colors[i];
-    ctx.strokeStyle=lc; ctx.lineWidth=S.lw; ctx.setLineDash(getDash(i));
-    ctx.beginPath(); ctx.moveTo(LX,LY); ctx.lineTo(LX+22,LY); ctx.stroke(); ctx.setLineDash([]);
-    if (S.pts) marker(LX+11, LY, S.mk, Math.min(S.ms,4), lc, surf);
-    ctx.fillStyle=ink1; ctx.font=`${S.fontLabel}px system-ui, sans-serif`; ctx.textAlign='left';
-    ctx.fillText(`ps = ${c.ps} mm`, LX+27, LY+4);
-    if (S.pse) {
-      ctx.fillStyle=ink1; ctx.font=`${S.fontTick}px system-ui, sans-serif`;
-      ctx.fillText(`PSE = ${c.pse.toFixed(1)} %`, LX+27, LY+S.fontTick+3);
+  // ── Legend ──────────────────────────────────────
+  const LX = r + 16;
+  let LY = t + 10;
+
+  ctx.fillStyle = ink1; ctx.font = `bold ${S.fontTick}px system-ui, sans-serif`; ctx.textAlign = 'left';
+  ctx.fillText('Physical speed', LX, LY + S.fontTick * 0.38);
+  LY += S.fontTick + 6;
+
+  EXPAND.forEach((cg, si) => {
+    let xCursor = LX;
+    if (S.expand) {
+      const stE = getSeriesStyle('expand', si);
+      ctx.strokeStyle = stE.col; ctx.lineWidth = S.lw; ctx.setLineDash(stE.dash);
+      ctx.beginPath(); ctx.moveTo(xCursor, LY); ctx.lineTo(xCursor + 22, LY); ctx.stroke();
+      ctx.setLineDash([]);
+      if (S.pts) marker(xCursor + 11, LY, S.mk, Math.min(S.ms, 4), stE.col, surf);
+      xCursor += 28;
     }
-    LY += S.pse ? S.fontLabel+18 : S.fontLabel+10;
+    if (S.shrink) {
+      const stS = getSeriesStyle('shrink', si);
+      ctx.strokeStyle = stS.col; ctx.lineWidth = S.lw; ctx.setLineDash(stS.dash);
+      ctx.beginPath(); ctx.moveTo(xCursor, LY); ctx.lineTo(xCursor + 22, LY); ctx.stroke();
+      ctx.setLineDash([]);
+      if (S.pts) marker(xCursor + 11, LY, S.mk, Math.min(S.ms, 4), stS.col, surf);
+      xCursor += 28;
+    }
+    ctx.fillStyle = ink1; ctx.font = `${S.fontTick}px system-ui, sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText(`ps = ${cg.ps}`, xCursor, LY + S.fontTick * 0.38);
+    LY += S.fontTick + (S.pse ? 17 : 10);
+    if (S.pse) {
+      ctx.fillStyle = inkM; ctx.font = `${S.fontTick - 1}px system-ui, sans-serif`;
+      const parts = [];
+      if (S.expand) parts.push(`E:${EXPAND[si].pseMean.toFixed(0)}%`);
+      if (S.shrink) parts.push(`S:${SHRINK[si].pseMean.toFixed(0)}%`);
+      ctx.fillText(parts.join('  '), LX, LY - 7);
+    }
   });
 
-  ctx.fillStyle=ink1; ctx.font=`bold ${S.fontTitle}px system-ui, sans-serif`; ctx.textAlign='left';
-  ctx.fillText(`${dirLabel} — all physical speeds`, l, t+S.fontTitle+2);
+  // Direction key (only if both visible)
+  if (S.expand && S.shrink) {
+    LY += 6;
+    ctx.fillStyle = ink1; ctx.font = `bold ${S.fontTick}px system-ui, sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText('Direction', LX, LY + S.fontTick * 0.38);
+    LY += S.fontTick + 6;
+    ['expand', 'shrink'].forEach(dir => {
+      const st = getSeriesStyle(dir, 0);
+      ctx.strokeStyle = st.col; ctx.lineWidth = S.lw; ctx.setLineDash(st.dash);
+      ctx.beginPath(); ctx.moveTo(LX, LY); ctx.lineTo(LX + 22, LY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = ink1; ctx.font = `${S.fontTick}px system-ui, sans-serif`;
+      ctx.fillText(dir.charAt(0).toUpperCase() + dir.slice(1), LX + 28, LY + S.fontTick * 0.38);
+      LY += S.fontTick + 8;
+    });
+  }
 }
 
-// ── RENDER ────────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════
+// RENDER DISPATCH
+// ═══════════════════════════════════════════════════
 function render() {
-  if (S.tab==='ind') drawIndividual();
-  else if (S.tab==='grow') drawCombined(GROW, 'Grow');
-  else drawCombined(SHRINK, 'Shrink');
+  if (S.tab === 'ind') drawIndividual();
+  else drawCombined();
 }
 
-// ── TOOLTIP ───────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════
+// TOOLTIP
+// ═══════════════════════════════════════════════════
 const tip = document.getElementById('tip');
 C.addEventListener('mousemove', e => {
-  const rect=C.getBoundingClientRect();
-  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
-  const R2=(S.ms+5)*(S.ms+5);
-  let found=null;
-  for (const h of hits) { const dx=mx-h.canvX,dy=my-h.canvY; if(dx*dx+dy*dy<R2){found=h;break;} }
+  const rect = C.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const R2 = (S.ms + 5) * (S.ms + 5);
+  let found = null;
+  for (const h of hits) {
+    const dx = mx - h.canvX, dy = my - h.canvY;
+    if (dx * dx + dy * dy < R2) { found = h; break; }
+  }
   if (found) {
-    tip.style.display='block'; tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY-10)+'px';
-    tip.textContent=found.info;
-  } else tip.style.display='none';
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX + 14) + 'px';
+    tip.style.top  = (e.clientY - 10) + 'px';
+    tip.textContent = found.info;
+  } else { tip.style.display = 'none'; }
 });
-C.addEventListener('mouseleave', () => { tip.style.display='none'; });
+C.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
 
-// ── CONTROLS ──────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════
+// CONTROLS
+// ═══════════════════════════════════════════════════
 document.querySelectorAll('input[name="color"]').forEach(el =>
-  el.addEventListener('change', e => { S.color=e.target.value; render(); }));
-['chkPts','chkPSE','chkThr','chkBand','chkVer'].forEach((id,i) => {
-  const keys=['pts','pse','thr','band','verid'];
-  document.getElementById(id).addEventListener('change', e => { S[keys[i]]=e.target.checked; render(); });
+  el.addEventListener('change', e => { S.color = e.target.value; render(); }));
+document.getElementById('chkExpand').addEventListener('change', e => { S.expand = e.target.checked; render(); });
+document.getElementById('chkShrink').addEventListener('change', e => { S.shrink = e.target.checked; render(); });
+['chkPts','chkPSE','chkThr','chkBand','chkVer'].forEach((id, i) => {
+  const keys = ['pts','pse','thr','band','verid'];
+  document.getElementById(id).addEventListener('change', e => { S[keys[i]] = e.target.checked; render(); });
 });
 document.querySelectorAll('input[name="thr"]').forEach(el =>
-  el.addEventListener('change', e => { S.thresh=parseFloat(e.target.value); render(); }));
-const sLW=document.getElementById('sLW'),vLW=document.getElementById('vLW');
-sLW.addEventListener('input', e => { S.lw=parseFloat(e.target.value); vLW.textContent=e.target.value; render(); });
+  el.addEventListener('change', e => { S.thresh = parseFloat(e.target.value); render(); }));
+const sLW = document.getElementById('sLW'), vLW = document.getElementById('vLW');
+sLW.addEventListener('input', e => { S.lw = parseFloat(e.target.value); vLW.textContent = e.target.value; render(); });
 document.querySelectorAll('input[name="mk"]').forEach(el =>
-  el.addEventListener('change', e => { S.mk=e.target.value; render(); }));
-const sMS=document.getElementById('sMS'),vMS=document.getElementById('vMS');
-sMS.addEventListener('input', e => { S.ms=parseFloat(e.target.value); vMS.textContent=e.target.value; render(); });
+  el.addEventListener('change', e => { S.mk = e.target.value; render(); }));
+const sMS = document.getElementById('sMS'), vMS = document.getElementById('vMS');
+sMS.addEventListener('input', e => { S.ms = parseFloat(e.target.value); vMS.textContent = e.target.value; render(); });
 document.querySelectorAll('input[name="grid"]').forEach(el =>
-  el.addEventListener('change', e => { S.grid=e.target.value; render(); }));
-document.querySelectorAll('.tab').forEach(btn =>
+  el.addEventListener('change', e => { S.grid = e.target.value; render(); }));
+document.querySelectorAll('.tab').forEach(btn => {
   btn.addEventListener('click', e => {
-    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
-    e.target.classList.add('active'); S.tab=e.target.dataset.tab; render();
-  }));
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    S.tab = e.target.dataset.tab;
+    render();
+  });
+});
 [['sFT','vFT','fontTitle'],['sFL','vFL','fontLabel'],['sFTk','vFTk','fontTick']].forEach(([sid,vid,key]) => {
-  const sl=document.getElementById(sid),vl=document.getElementById(vid);
-  sl.addEventListener('input', e => { S[key]=parseInt(e.target.value); vl.textContent=e.target.value; render(); });
+  const sl = document.getElementById(sid), vl = document.getElementById(vid);
+  sl.addEventListener('input', e => { S[key] = parseInt(e.target.value); vl.textContent = e.target.value; render(); });
 });
 document.getElementById('themeBtn').addEventListener('click', () => {
-  document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; render();
+  document.documentElement.dataset.theme = isDark() ? 'light' : 'dark';
+  render();
+});
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'psychometric_curves_study2.png';
+  a.href = C.toDataURL('image/png');
+  a.click();
 });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (!document.documentElement.dataset.theme) render();
@@ -597,3 +791,5 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () 
 document.documentElement.dataset.theme = 'light';
 render();
 </script>
+</body>
+</html>

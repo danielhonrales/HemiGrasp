@@ -66,7 +66,7 @@ public class Study1Controller : MonoBehaviour {
     [Header("Study Files"), Space(10)]
 
     [SerializeField]
-    private string baseFolder = "Assets/data/congruency/p_sheets";
+    private string baseFolder = "Assets/data/study1_congruency/p_sheets";
 
     [SerializeField]
     private string csvPath;

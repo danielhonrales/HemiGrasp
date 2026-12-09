@@ -1626,12 +1626,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32fa9da97b3bc6a4e86aeb5bfa8c4aff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  activeObject: 0
   trialNumber: 1
   visualRadius: 20
   physicalRadiusChange: 0
   physicalRadius: 20
   isDynamic: 0
-  dynamicForward: 0
+  dynamicVisualForward: 0
+  dynamicPhysicalForward: 0
   visualSpeed: 1
   physicalSpeed: 1
   limitDynamicTime: 0
@@ -1642,8 +1644,19 @@ MonoBehaviour:
   homePos: {x: 0, y: 0, z: 0}
   tracking: 0
   dynamicStepDuration: 0.1
+  changeOffset: 0
   sphere: {fileID: 2116133114}
   serialController: {fileID: 1168516024}
+  grapefruit: {fileID: 0}
+  basketball: {fileID: 0}
+  football: {fileID: 0}
+  piggyBank: {fileID: 0}
+  shell: {fileID: 0}
+  grapefruitOffset: {x: 0, y: 0, z: 0}
+  basketballOffset: {x: 0, y: 0, z: 0}
+  footballOffset: {x: 0, y: 0, z: 0}
+  piggyBankOffset: {x: 0, y: 0, z: 0}
+  shellOffset: {x: 0, y: 0, z: 0}
 --- !u!4 &1168516023
 Transform:
   m_ObjectHideFlags: 0
@@ -1676,6 +1689,7 @@ MonoBehaviour:
   baudRate: 115200
   errorWarning: 50
   activeMotor: A
+  dynamicController: {fileID: 0}
 --- !u!114 &1168516025
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2242,9 +2256,9 @@ MonoBehaviour:
   pid: 1
   currentTrial: 1
   totalTrials: 0
-  baseFolder: Assets/data/congruency/p_sheets
+  baseFolder: Assets/data/study1_congruency/p_sheets
   csvPath: 
-  tablePort: COM11
+  tablePort: COM5
   baudRate: 115200
   sphere: {fileID: 2116133114}
   instructionText: {fileID: 804049116}
